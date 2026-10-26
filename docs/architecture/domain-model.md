@@ -35,9 +35,83 @@ flowchart LR
 - **Memory to Play is one-way at runtime.** Play reads a pinned-memory snapshot at episode start through a port. It never writes memory (ADR 16).
 - **Contexts reference each other by ID only** (`ContestantId`, `EpisodeId`, `NotebookRevision`), never by holding each other's objects.
 
+## Aggregates
+
+The aggregate roots and how they reference each other. Seat is shown because the references from Play start there. A filled diamond means "inside the aggregate"; a dashed arrow is a reference by ID. Fields and invariants stay in the tables below.
+
+```mermaid
+classDiagram
+  direction LR
+  namespace Casting {
+    class Contestant
+  }
+  namespace Play {
+    class Episode
+    class Seat
+  }
+  namespace Memory {
+    class Notebook
+    class ReflectionSession
+    class CompactionSession
+  }
+  namespace Playtesting {
+    class PlaytestBatch
+  }
+  <<aggregate>> Contestant
+  <<aggregate>> Episode
+  <<entity>> Seat
+  <<aggregate>> Notebook
+  <<aggregate>> ReflectionSession
+  <<aggregate>> CompactionSession
+  <<aggregate>> PlaytestBatch
+  Episode "1" *-- "*" Seat
+  Episode ..> Episode : linkedTo
+  Seat ..> Contestant : contestantId
+  Seat ..> Notebook : notebookRevision
+  Notebook ..> Contestant : contestantId
+  ReflectionSession ..> Contestant : contestantId
+  ReflectionSession ..> Episode : episodes
+  ReflectionSession ..> Notebook : startRevision, endRevision
+  CompactionSession ..> Contestant : contestantId
+  PlaytestBatch ..> Episode : episodes
+```
+
 ## Play
 
 ### Episode (aggregate root)
+
+```mermaid
+classDiagram
+  direction LR
+  class Episode {
+    <<aggregate>>
+  }
+  class Seat {
+    <<entity>>
+  }
+  class Conversation {
+    <<entity>>
+  }
+  class EventEnvelope {
+    <<value>>
+  }
+  class Audience {
+    <<value>>
+  }
+  class Ending {
+    <<value>>
+  }
+  class EventLog
+  class Utterance
+  Episode "1" *-- "*" Seat
+  Episode "1" *-- "1" EventLog
+  EventLog "1" *-- "*" EventEnvelope
+  EventEnvelope --> "1" Audience
+  Episode "1" *-- "0..1" Ending
+  Episode "1" *-- "*" Conversation : folded from events
+  Conversation --> "1" Audience
+  Conversation "1" *-- "*" Utterance
+```
 
 | Field | Notes |
 | --- | --- |
@@ -160,6 +234,23 @@ The participant who answers floor requests without being a seat: Carlos in a soc
 ## Casting
 
 ### Contestant (aggregate root)
+
+```mermaid
+classDiagram
+  direction LR
+  class Contestant {
+    <<aggregate>>
+  }
+  class ModelBinding {
+    <<entity>>
+  }
+  class CastingConsent {
+    <<entity>>
+  }
+  Contestant "1" *-- "*" ModelBinding : bindings
+  Contestant "1" *-- "*" CastingConsent : consents
+  ModelBinding ..> CastingConsent : seatable only with a yes for its model ID
+```
 
 | Field | Notes |
 | --- | --- |
