@@ -8,7 +8,7 @@ Each artefact owns one kind of truth. Others link to it instead of restating it.
 | [Principles](architecture/principles.md) | The design principles, each with how it is checked | Markdown | The tests and lint rules each principle names | Exists |
 | [ADRs](architecture/adr/) | Each decision: context, choice, consequences | Markdown, adr-tools format, one file per decision | Review; immutable once Accepted | Exists (1–22) |
 | [Domain model](architecture/domain-model.md) | Bounded contexts, aggregates, invariants | Markdown + Mermaid | Invariants become property and unit tests | Exists |
-| C4 model, `workspace.dsl` | People, systems, containers, components, relations | Structurizr DSL | DSL validation; component tags checked against dependency rules | Pending (handoff brief) |
+| C4 model, [`workspace.dsl`](workspace.dsl) | People, systems, containers, components, relations | Structurizr DSL | DSL validation; component tags checked against dependency rules | Exists |
 | Dependency rules | Ring boundaries | dependency-cruiser config | CI fails the build | Pending (walking skeleton) |
 | Ruleset specs, `games/<game>/ruleset-<version>.md` | One game's rules for one version, with numbered rule IDs | Markdown | Phase tests cite rule IDs | Pending; Werewolf v1 lives in `legacy/` until then |
 | Event and request catalog | Every event type and its audience; every request schema | TypeScript unions + Zod in code; a table generated from them | Type checker, leak tests | Pending (walking skeleton) |

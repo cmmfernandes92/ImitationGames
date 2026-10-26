@@ -3,3 +3,5 @@
 /imageref/
 /references/
 .DS_Store
+/docs/workspace.json
+/docs/.structurizr/
