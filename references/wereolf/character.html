@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unit 01 — Warden</title>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.184.0/build/three.module.js",
+    "three/addons/controls/OrbitControls.js": "https://unpkg.com/three@0.184.0/examples/jsm/controls/OrbitControls.js",
+    "three/addons/exporters/OBJExporter.js": "https://unpkg.com/three@0.184.0/examples/jsm/exporters/OBJExporter.js",
+    "three/addons/exporters/GLTFExporter.js": "https://unpkg.com/three@0.184.0/examples/jsm/exporters/GLTFExporter.js"
+  },
+  "integrity": {
+    "https://unpkg.com/three@0.184.0/build/three.module.js": "sha384-8FCZ1eVO6it4+pbec2aDtnTrwjWXZLJRC+MAGCIPDgsYnUrl/E0A2YlF8ioMKI/J",
+    "https://unpkg.com/three@0.184.0/build/three.core.js": "sha384-dw2ooPewaEIrAgl6oFDBmmBWCE9oW9LxRGcfwZ0hLvEprzo202wXl7vCYHRlSnOT",
+    "https://unpkg.com/three@0.184.0/examples/jsm/controls/OrbitControls.js": "sha384-4rziNxOBZKQ69i+w+f89KJ55TCYquwchVbByQwmaOeIOXdOU2PLDn3kOfXHwIJC9",
+    "https://unpkg.com/three@0.184.0/examples/jsm/exporters/OBJExporter.js": "sha384-nbwtoZENJD3Vq+ACK0CuGQdPMuDWHkamC2KJD70EV5nfg6jQjfppKOea07YJN+N3",
+    "https://unpkg.com/three@0.184.0/examples/jsm/exporters/GLTFExporter.js": "sha384-VofkvpG6HERhFCYbsUOHeNXBCqID2nfqkQqnVzE1jc/oPcz+qJ13ADdXH08hE+cQ"
+  }
+}
+</script>
+<style>
+  html, body { margin: 0; height: 100%; background: #2a2b29; }
+  three-d-stage { display: block; width: 100vw; height: 100vh; }
+  three-d-stage:not(:defined) { visibility: hidden; }
+  #plate {
+    position: fixed; left: 18px; top: 16px; color: #8f948f;
+    font: 11px/1.6 ui-monospace, Menlo, monospace; letter-spacing: 0.10em;
+    text-transform: uppercase; pointer-events: none;
+  }
+  #plate b { display: block; color: #e2e5df; font-weight: 500; font-size: 13px; letter-spacing: 0.16em; }
+  #expr {
+    position: fixed; left: 18px; bottom: 52px; display: flex; gap: 6px; flex-wrap: wrap; max-width: 70vw;
+  }
+  #expr button {
+    font: 11px/1 ui-monospace, Menlo, monospace; letter-spacing: 0.12em; text-transform: uppercase;
+    color: #9aa0a6; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12);
+    padding: 8px 12px; border-radius: 2px; cursor: pointer;
+  }
+  #expr button:hover { color: #e2e5df; border-color: rgba(255,255,255,0.3); }
+  #expr button[aria-pressed="true"] { color: #0d1117; background: #9fd0ff; border-color: #9fd0ff; }
+</style>
+</head>
+<body>
+<three-d-stage name="warden" background="#2a2b29" autorotate></three-d-stage>
+<div id="plate"><b>Unit 01 — Warden</b>full figure &middot; knapped stone &middot; visor display<br>helm geometry after &ldquo;medieval low poly helmet&rdquo; by samflorencio (cc&nbsp;by)</div>
+<div id="expr" role="radiogroup" aria-label="Expression"></div>
+<script src="./three-d-stage.js"></script>
+<script type="module">
+  import { buildCharacter } from './js/character.js';
+  import { EXPRESSIONS, setExpression } from './js/helmet.js';
+  const stage = document.querySelector('three-d-stage');
+  const { THREE } = await stage.ready;
+  const { group, screen, glow } = buildCharacter(THREE);
+  stage.setObject(group);
+
+  const bar = document.getElementById('expr');
+  let current = localStorage.getItem('warden-expression') || 'neutral';
+  if (!EXPRESSIONS[current]) current = 'neutral';
+  const select = (name) => {
+    current = name;
+    setExpression(THREE, screen, name);
+    localStorage.setItem('warden-expression', name);
+    for (const b of bar.children) b.setAttribute('aria-pressed', String(b.dataset.name === name));
+  };
+  for (const name of Object.keys(EXPRESSIONS)) {
+    const b = document.createElement('button');
+    b.textContent = name; b.dataset.name = name;
+    b.addEventListener('click', () => select(name));
+    bar.append(b);
+  }
+  select(current);
+
+  const t0 = performance.now();
+  let nextBlink = 4200 + Math.random() * 3500, blinkAt = -1;
+  (function tick(now) {
+    const t = now - t0;
+    let level = 1.25 + 0.18 * Math.sin(t / 900);
+    if (t > nextBlink) { blinkAt = t; nextBlink = t + 4200 + Math.random() * 4500; }
+    if (blinkAt > 0) {
+      const d = t - blinkAt;
+      if (d < 160) level *= 0.12 + 0.88 * Math.abs(Math.sin(d / 160 * Math.PI));
+      else blinkAt = -1;
+    }
+    screen.emissiveIntensity = level;
+    glow.intensity = 0.4 * level;
+    requestAnimationFrame(tick);
+  })(performance.now());
+</script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Medieval Village — Brutalist Futurism</title>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.184.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.184.0/examples/jsm/",
+    "camera-controls": "https://unpkg.com/camera-controls@3.1.2/dist/camera-controls.module.js"
+  },
+  "integrity": {
+    "https://unpkg.com/camera-controls@3.1.2/dist/camera-controls.module.js": "sha384-tkcuGlqyySt3GHBuk6+5zg937i/W20CQ4ixgICQlh2ZX00TaAOH73S6k8lmnZERp",
+    "https://unpkg.com/three@0.184.0/build/three.module.js": "sha384-8FCZ1eVO6it4+pbec2aDtnTrwjWXZLJRC+MAGCIPDgsYnUrl/E0A2YlF8ioMKI/J",
+    "https://unpkg.com/three@0.184.0/build/three.core.js": "sha384-dw2ooPewaEIrAgl6oFDBmmBWCE9oW9LxRGcfwZ0hLvEprzo202wXl7vCYHRlSnOT",
+    "https://unpkg.com/three@0.184.0/examples/jsm/controls/OrbitControls.js": "sha384-4rziNxOBZKQ69i+w+f89KJ55TCYquwchVbByQwmaOeIOXdOU2PLDn3kOfXHwIJC9",
+    "https://unpkg.com/three@0.184.0/examples/jsm/exporters/OBJExporter.js": "sha384-nbwtoZENJD3Vq+ACK0CuGQdPMuDWHkamC2KJD70EV5nfg6jQjfppKOea07YJN+N3",
+    "https://unpkg.com/three@0.184.0/examples/jsm/exporters/GLTFExporter.js": "sha384-VofkvpG6HERhFCYbsUOHeNXBCqID2nfqkQqnVzE1jc/oPcz+qJ13ADdXH08hE+cQ"
+  }
+}
+</script>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1b1d22; }
+  #app, #app canvas { width: 100%; height: 100%; display: block; }
+  #hint, #nav {
+    position: fixed; bottom: 14px; color: #8a8f98;
+    font: 12px/1.4 ui-monospace, Menlo, monospace; letter-spacing: 0.06em; text-transform: uppercase;
+  }
+  #hint { left: 16px; pointer-events: none; transition: opacity 2s; }
+  #nav { right: 16px; }
+  #nav a { color: #b8bec8; text-decoration: none; border-bottom: 1px solid #4a4f58; }
+  #nav a:hover { color: #ff8a70; border-color: #ff8a70; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="hint">drag to orbit &middot; scroll to zoom &middot; auto-rotates when idle</div>
+<div id="nav"><a href="./wolf-council.html">the wolf council &rarr;</a></div>
+<script type="module" src="./js/main.js"></script>
+<script>setTimeout(() => (document.getElementById('hint').style.opacity = 0), 8000);</script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Orbs</title>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.184.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.184.0/examples/jsm/"
+  },
+  "integrity": {
+    "https://unpkg.com/three@0.184.0/build/three.module.js": "sha384-8FCZ1eVO6it4+pbec2aDtnTrwjWXZLJRC+MAGCIPDgsYnUrl/E0A2YlF8ioMKI/J",
+    "https://unpkg.com/three@0.184.0/build/three.core.js": "sha384-dw2ooPewaEIrAgl6oFDBmmBWCE9oW9LxRGcfwZ0hLvEprzo202wXl7vCYHRlSnOT",
+    "https://unpkg.com/three@0.184.0/examples/jsm/controls/OrbitControls.js": "sha384-4rziNxOBZKQ69i+w+f89KJ55TCYquwchVbByQwmaOeIOXdOU2PLDn3kOfXHwIJC9"
+  }
+}
+</script>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0a0908; }
+  #app, #app canvas { width: 100%; height: 100%; display: block; }
+  #title { position: fixed; top: 22px; left: 28px; pointer-events: none; color: #d8d2c8; font-family: ui-monospace, Menlo, monospace; }
+  #title h1 { margin: 0; font-size: 26px; font-weight: 400; letter-spacing: 0.04em; text-transform: uppercase; }
+  #title p { margin: 6px 0 0; font-size: 14px; color: #9a948b; }
+  #cast, #nav {
+    position: fixed; bottom: 16px; display: flex; gap: 14px;
+    font: 12px/1.4 ui-monospace, Menlo, monospace; letter-spacing: 0.06em; text-transform: uppercase;
+  }
+  #cast { left: 28px; flex-wrap: wrap; }
+  #nav { right: 20px; }
+  #cast button, #nav a {
+    background: none; border: 0; border-bottom: 1px solid #4a4038; padding: 0 0 1px; cursor: pointer;
+    color: #b8b0a6; font: inherit; letter-spacing: inherit; text-transform: inherit; text-decoration: none;
+  }
+  #cast button[aria-pressed="true"] { color: #ffb066; border-color: #ffb066; }
+  #cast button:hover, #nav a:hover, #cast button:focus-visible { color: #ffcf9a; border-color: #ffcf9a; outline: none; }
+  #cast kbd { color: #6e665d; font: inherit; margin-right: 4px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="title"><h1 id="name"></h1><p id="mood"></p></div>
+<div id="cast"></div>
+<div id="nav"><a href="./pearl-council.html">the pearl at council &rarr;</a></div>
+<script type="module" src="./js/pearl-main.js"></script>
+</body>
+</html>
