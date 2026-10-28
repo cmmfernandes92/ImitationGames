@@ -10,10 +10,13 @@ Each artefact owns one kind of truth. Others link to it instead of restating it.
 | [Domain model](architecture/domain-model.md) | Bounded contexts, aggregates, invariants | Markdown + Mermaid | Invariants become property and unit tests | Exists |
 | C4 model, [`workspace.dsl`](workspace.dsl) | People, systems, containers, components, relations | Structurizr DSL | DSL validation; component tags checked against dependency rules | Exists |
 | Dependency rules | Ring boundaries | dependency-cruiser config | CI fails the build | Pending (walking skeleton) |
-| Ruleset specs, `games/<game>/ruleset-<version>.md` | One game's rules for one version, with numbered rule IDs | Markdown | Phase tests cite rule IDs | Pending; Werewolf v1 lives in `legacy/` until then |
+| Ruleset specs, `games/<game>/ruleset-<version>.md` | One game's rules for one version, with numbered rule IDs | Markdown | Phase tests cite rule IDs | Pending; until then Werewolf v1's rules, with their IDs, live in code: `packages/modules/werewolf/src/domain/ruleset.ts` |
 | Event and request catalog | Every event type and its audience; every request schema | TypeScript unions + Zod in code; a table generated from them | Type checker, leak tests | Pending (walking skeleton) |
 | Data schemas | Match DB, Memory DB, analytics star schema | SQL migrations + schema docs | Migrations | Pending |
-| `research/`, `legacy/` | Inputs: research findings and the previous draft | Markdown | Never truth | Copied in by hand |
+| [`vision/`](vision/) | Intent and vision: the dated all-in-one draft of 26 October 2026; sections since replaced are reduced to pointers | Markdown | Never truth; ADRs, specs and code win | Exists |
+| `research/` | Inputs: research findings | Markdown | Never truth | Copied in by hand |
+
+The ADRs call the vision draft "the legacy draft" and ADR 1 places it at `docs/legacy/`. It now lives at [`vision/2026-10-26-vision-and-architecture.md`](vision/2026-10-26-vision-and-architecture.md); the ADRs are left as written.
 
 ## When two artefacts disagree
 

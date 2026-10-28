@@ -13,4 +13,4 @@ Each principle says what it protects and how it is checked. A principle without 
 | 7 | **Honest labels.** Prompts tell each model the truth about who sees each field: reasoning, aside, text. | The models are cast as themselves, with consent; telling them something false about their privacy would break that. | The wording of field labels is generated from the same audience definitions the projections use, so the two can't drift. *Pending: walking skeleton.* |
 | 8 | **Consent before casting.** An AI contestant is only seated under a model binding with a recorded yes. | The cast plays as themselves, by choice. | Setup check that refuses the seat, plus a unit test. |
 
-Principles 1–6 come from the legacy draft. Principle 1 was extended on 26 October 2026 (ADR 9); principles 7 and 8 were promoted from rules in the draft and ADR 18.
+Principles 1–6 come from the [vision draft](../vision/2026-10-26-vision-and-architecture.md). Principle 1 was extended on 26 October 2026 (ADR 9); principles 7 and 8 were promoted from rules in the draft and ADR 18.
