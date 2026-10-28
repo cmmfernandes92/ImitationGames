@@ -1,0 +1,10 @@
+{
+  "name": "@ig/server",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@ig/adapters": "*",
+    "@ig/core": "*",
+    "@ig/werewolf": "*"
+  }
+}

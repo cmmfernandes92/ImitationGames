@@ -322,7 +322,7 @@ Not bound to Werewolf Arena's rules. Every switch below is recorded in the match
 
 **Round flow**
 
-1. **Night.** Private moments, one at a time in a fixed order: the wolf meeting, then the seer, then any roles added later (doctor, hunter…), each with its own private moment. Every night action resolves together at dawn.
+1. **Night.** Private moments, one at a time in a fixed order: the wolf meeting, then the seer, then any roles added later (doctor, hunter…), each with its own private moment. Night actions' effects on who lives take effect together at dawn; what they reveal is given at once.
 2. **Dawn.** Deaths are announced, without roles.
 3. **Day discussion.** Players speak in turns decided by bids, up to the discussion cap.
 4. **Vote.** Secret ballot, then the reveal.
@@ -332,7 +332,7 @@ Not bound to Werewolf Arena's rules. Every switch below is recorded in the match
 **Night actions**
 
 - **Wolf meeting.** The wolves exchange messages up to the meeting cap, then each picks a target among the living non-wolves. They can't skip the kill. A tie is broken at random among the tied targets. A lone surviving wolf just picks, still with its reasoning and its aside.
-- **Seer.** Picks a living player who is not the seer and has not been checked before, and learns only "wolf" or "not wolf". Because night actions resolve at dawn, a seer killed that night still learns the result.
+- **Seer.** Picks a living player who is not the seer and has not been checked before, and learns only "wolf" or "not wolf", right after the check. The kill only takes effect at dawn, so a seer the wolves picked that night still checks and learns the result.
 
 **Voting**
 

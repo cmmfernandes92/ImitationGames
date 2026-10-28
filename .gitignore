@@ -5,3 +5,6 @@
 .DS_Store
 /docs/workspace.json
 /docs/.structurizr/
+/node_modules/
+/data/
+/packages/client/dist/

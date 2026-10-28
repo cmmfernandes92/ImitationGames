@@ -60,6 +60,8 @@ Terms are grouped by bounded context (see the [domain model](architecture/domain
 
 **Form.** The structured fields of an action. Every action has up to three kinds of text: **reasoning** (seen only by that seat, plus developers and analysts), **aside** (seen only by the spectator) and **text** (said aloud to everyone).
 
+**Night action.** An action that uses a seat's ability during the night (`kill`, `inspect`, later `protect`). Its form is reasoning, target and aside. Its effect on who lives takes effect at dawn, together with the other night actions; what it reveals, such as the seer's result, is given at once. The wolf meeting's messages are a conversation, not night actions.
+
 **Agent.** Whatever answers requests for a seat: `AIAgent`, `HumanAgent`, `ScriptedAgent`, `RecordedAgent`.
 
 ## Conversation and floor

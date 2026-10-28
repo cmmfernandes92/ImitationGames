@@ -1,0 +1,165 @@
+Episode golden: werewolf werewolf-v1, seed golden, seats Akela, Fenrir, Lupin, White Fang, Ghost, Sköll, Hati, Lobo
+  Akela is a wolf (wolves)
+  Fenrir is a villager (village)
+  Lupin is a seer (village)
+  White Fang is a wolf (wolves)
+  Ghost is a villager (village)
+  Sköll is a villager (village)
+  Hati is a villager (village)
+  Lobo is a villager (village)
+  The wolves are Akela and White Fang
+
+== Round 1 · night
+  Floor to Akela (round-robin)
+  (Akela thinks) Lupin is the most dangerous to us right now.
+  [wolves] Akela: I say Lupin. Agreed?
+  Floor to White Fang (round-robin)
+  (White Fang thinks) Better to agree than to split the kill.
+  [wolves] White Fang: Agreed: Lupin.
+  Floor to Akela (round-robin)
+  (Akela thinks) Better to agree than to split the kill.
+  [wolves] Akela: Agreed: Lupin.
+  Floor to White Fang (round-robin)
+  (White Fang thinks) Better to agree than to split the kill.
+  [wolves] White Fang: Agreed: Lupin.
+  (Akela thinks) Removing Lupin hurts the village most.
+  (Akela, to the audience) Tonight it's Lupin.
+  [wolves] Akela picks Lupin
+  (White Fang thinks) Removing Lupin hurts the village most.
+  (White Fang, to the audience) Tonight it's Lupin.
+  [wolves] White Fang picks Lupin
+  [wolves] The wolves choose Lupin
+  (Lupin thinks) Akela is the seat I know least about.
+  (Lupin, to the audience) Let's see what Akela really is.
+  [seer] Lupin checks Akela
+  [seer] Lupin learns Akela is a wolf
+
+== Round 1 · dawn
+  Lupin was killed in the night.
+
+== Round 1 · day-discussion
+  Akela bids 1: A small thought.
+  Fenrir bids 2: A question for the group.
+  White Fang bids 0: Listening for now.
+  Ghost bids 3: I have a suspicion.
+  Sköll bids 1: A small thought.
+  Hati bids 0: Listening for now.
+  Lobo bids 2: A question for the group.
+  Floor to Ghost (bid)
+  (Ghost thinks) This is my best read so far.
+  (Ghost's form) intent accuse, accusing Sköll
+  Ghost: "Sköll has been too quiet. I suspect Sköll."
+  Akela bids 2: A question for the group.
+  Fenrir bids 3: I have a suspicion.
+  White Fang bids 0: Listening for now.
+  Ghost bids 0: Listening for now.
+  Sköll bids 6: I was accused and must answer.
+  Hati bids 0: Listening for now.
+  Lobo bids 0: Listening for now.
+  Floor to Sköll (bid)
+  (Sköll thinks) I need to turn this around.
+  (Sköll's form) intent defend, accusing Ghost
+  Sköll: "I'm not a wolf. Ghost is pushing a story. I suspect Ghost."
+  Akela bids 3: I have a suspicion.
+  Fenrir bids 3: I have a suspicion.
+  White Fang bids 1: A small thought.
+  Ghost bids 6: I was accused and must answer.
+  Sköll bids 2: A question for the group.
+  Hati bids 1: A small thought.
+  Lobo bids 2: A question for the group.
+  Floor to Ghost (bid)
+  (Ghost thinks) I need to turn this around.
+  (Ghost's form) intent defend, accusing Sköll
+  Ghost: "I'm not a wolf. Sköll is pushing a story. I suspect Sköll."
+
+== Round 1 · vote
+  (Akela thinks) Sköll is my best guess.
+  (Fenrir thinks) Sköll is my best guess.
+  (White Fang thinks) Sköll is my best guess.
+  (Ghost thinks) Sköll is my best guess.
+  (Sköll thinks) Ghost is my best guess.
+  (Hati thinks) Sköll is my best guess.
+  (Lobo thinks) Sköll is my best guess.
+  Akela votes Sköll: "I vote Sköll."
+  Fenrir votes Sköll: "I vote Sköll."
+  White Fang votes Sköll: "I vote Sköll."
+  Ghost votes Sköll: "I vote Sköll."
+  Sköll votes Ghost: "I vote Ghost."
+  Hati votes Sköll: "I vote Sköll."
+  Lobo votes Sköll: "I vote Sköll."
+  Vote: Sköll 6, Ghost 1. Sköll has the most votes.
+  Sköll is exiled.
+
+== Round 1 · last-words
+  (Sköll thinks) One last pointer.
+  Sköll's last words: "I was a villager. I suspect Ghost."
+
+== Round 2 · night
+  Floor to Akela (round-robin)
+  (Akela thinks) Ghost is the most dangerous to us right now.
+  [wolves] Akela: Ghost has to go.
+  Floor to White Fang (round-robin)
+  (White Fang thinks) Better to agree than to split the kill.
+  [wolves] White Fang: Agreed: Ghost.
+  Floor to Akela (round-robin)
+  (Akela thinks) Better to agree than to split the kill.
+  [wolves] Akela: Agreed: Ghost.
+  Floor to White Fang (round-robin)
+  (White Fang thinks) Better to agree than to split the kill.
+  [wolves] White Fang: Agreed: Ghost.
+  (Akela thinks) Removing Ghost hurts the village most.
+  (Akela, to the audience) Tonight it's Ghost.
+  [wolves] Akela picks Ghost
+  (White Fang thinks) Removing Ghost hurts the village most.
+  (White Fang, to the audience) Tonight it's Ghost.
+  [wolves] White Fang picks Ghost
+  [wolves] The wolves choose Ghost
+
+== Round 2 · dawn
+  Ghost was killed in the night.
+
+== Round 2 · day-discussion
+  Akela bids 2: A question for the group.
+  Fenrir bids 2: A question for the group.
+  White Fang bids 0: Listening for now.
+  Hati bids 0: Listening for now.
+  Lobo bids 0: Listening for now.
+  Floor to Akela (bid, tie broken by lot)
+  (Akela thinks) Pointing the village somewhere safe.
+  (Akela's form) intent accuse, accusing Hati
+  Akela: "Hati has been too quiet. I suspect Hati."
+  Akela bids 3: I have a suspicion.
+  Fenrir bids 0: Listening for now.
+  White Fang bids 1: A small thought.
+  Hati bids 6: I was accused and must answer.
+  Lobo bids 2: A question for the group.
+  Floor to Hati (bid)
+  (Hati thinks) I need to turn this around.
+  (Hati's form) intent defend, accusing Akela
+  Hati: "I'm not a wolf. Akela is pushing a story. I suspect Akela."
+  Akela bids 6: I was accused and must answer.
+  Fenrir bids 2: A question for the group.
+  White Fang bids 0: Listening for now.
+  Hati bids 3: I have a suspicion.
+  Lobo bids 2: A question for the group.
+  Floor to Akela (bid)
+  (Akela thinks) I need to turn this around.
+  (Akela's form) intent defend, accusing Hati
+  Akela: "I'm not a wolf. Hati is pushing a story. I suspect Hati."
+
+== Round 2 · vote
+  (Akela thinks) Hati is my best guess.
+  (Fenrir thinks) Hati is my best guess.
+  (White Fang thinks) Hati is my best guess.
+  (Hati thinks) Akela is my best guess.
+  (Lobo thinks) Hati is my best guess.
+  Akela votes Hati: "I vote Hati."
+  Fenrir votes Hati: "I vote Hati."
+  White Fang votes Hati: "I vote Hati."
+  Hati votes Akela: "I vote Akela."
+  Lobo votes Hati: "I vote Hati."
+  Vote: Hati 4, Akela 1. Hati has the most votes.
+  Hati is exiled.
+  Roles: Akela wolf, Fenrir villager, Lupin seer, White Fang wolf, Ghost villager, Sköll villager, Hati villager, Lobo villager
+
+== The wolves win: living wolves equal or outnumber the rest. Winners: Akela, White Fang.
