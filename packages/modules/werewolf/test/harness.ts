@@ -46,7 +46,7 @@ export async function play(options: { seed?: string; config?: unknown; overrides
     agents,
     store: createMemoryEventStore(),
     clock: { now: () => "2026-10-26T12:00:00.000Z" },
-    telemetry: { recordRequest: (entry) => telemetry.push(entry) },
+    telemetry: { recordRequest: (entry) => telemetry.push(entry), recordModelCall: () => {} },
   });
   return {
     events: result.events,

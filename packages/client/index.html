@@ -3,40 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Imitation Games · skeleton</title>
+    <title>Imitation Games</title>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <header>
-      <h1>Imitation Games <span class="muted">walking skeleton</span></h1>
-      <span id="status" class="status" data-state="connecting">connecting</span>
-    </header>
-
-    <form id="controls" class="controls">
-      <label>
-        Viewer
-        <select id="viewer">
-          <option value="spectator">Spectator</option>
-        </select>
-      </label>
-      <label>
-        Seed
-        <input id="seed" type="text" placeholder="random" autocomplete="off" spellcheck="false" />
-      </label>
-      <button id="run" type="submit">Run scripted match</button>
-      <label>
-        Pace
-        <select id="pace">
-          <option value="0">Instant</option>
-          <option value="80" selected>Quick</option>
-          <option value="400">Slow</option>
-        </select>
-      </label>
-    </form>
-
-    <p id="summary" class="muted">Waiting for an episode…</p>
-    <ol id="events" class="events"></ol>
-
+    <div id="stage"></div>
+    <div id="overlay"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

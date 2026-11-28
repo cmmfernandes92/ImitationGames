@@ -36,6 +36,22 @@ describe("principle 1: the core knows no game and no winner", () => {
   });
 });
 
+describe("principle 1, extended to the client: the shared client code knows no game (ADR 24)", () => {
+  // Everything in the client except each module's own folder and the registry that names them.
+  const clientSrc = join(repo, "packages/client/src");
+  const shared = files(clientSrc).filter((f) => !/\/modules\/[^/]+\//.test(f) && !f.endsWith("/modules/registry.ts"));
+  // No winners here either, but "win" is left out of this scan: the browser's own names (window) are not the game's.
+  const GAME_WORDS = /\b(werewolf|werewolves|wolf|wolves|seer|villagers?|village|traitors?|doctor|jester)\b/i;
+
+  it("scans the shared client sources", () => {
+    expect(shared.length).toBeGreaterThan(8);
+  });
+
+  it.each(shared.map(rel))("%s uses no game vocabulary", (file) => {
+    expect(offending(join(repo, file), GAME_WORDS)).toEqual([]);
+  });
+});
+
 describe("principle 5: the engine never sleeps; time and chance come through ports", () => {
   // Timers, the system clock and unseeded randomness are banned in the core, mechanics and modules.
   const BANNED = /\b(setTimeout|setInterval|setImmediate|Date\.now|new Date|Math\.random|performance\.now|process\.)/;

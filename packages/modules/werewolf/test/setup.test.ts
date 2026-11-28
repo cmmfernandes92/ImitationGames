@@ -14,13 +14,14 @@ const rolesOf = (emissions: ReturnType<typeof deal>) =>
   );
 
 describe("setup", () => {
-  it("[WW1-SETUP-1] deals 2 wolves, 1 seer and 5 villagers to 8 seats", () => {
+  it("[WW1-SETUP-1] deals 2 wolves, 1 seer, 1 doctor and 4 villagers to 8 seats", () => {
     for (let i = 0; i < 200; i++) {
       const roles = Object.values(rolesOf(deal(`deal-${i}`)));
       expect(roles).toHaveLength(8);
       expect(roles.filter((r) => r === "wolf")).toHaveLength(2);
       expect(roles.filter((r) => r === "seer")).toHaveLength(1);
-      expect(roles.filter((r) => r === "villager")).toHaveLength(5);
+      expect(roles.filter((r) => r === "doctor")).toHaveLength(1);
+      expect(roles.filter((r) => r === "villager")).toHaveLength(4);
     }
   });
 
@@ -34,8 +35,22 @@ describe("setup", () => {
     for (let i = 0; i < 50; i++) {
       const roles = rolesOf(deal(`pins-${i}`, PINNED));
       expect(roles).toMatchObject({ akela: "wolf", fenrir: "wolf", lupin: "seer" });
-      expect(Object.values(roles).filter((r) => r === "villager")).toHaveLength(5);
+      expect(Object.values(roles).filter((r) => r === "doctor")).toHaveLength(1);
+      expect(Object.values(roles).filter((r) => r === "villager")).toHaveLength(4);
     }
+  });
+
+  it("[WW1-SETUP-2] honours seat pins, for casts where one contestant has several seats", () => {
+    const seats = SEATS.map((s) => ({ ...s, contestantId: "haiku" }));
+    const config = parseConfig({ roleMix: { wolf: 2, seer: 1, doctor: 1, jester: 1, villager: 3 }, seatPins: { ghost: "jester", lobo: "wolf" } });
+    for (let i = 0; i < 30; i++) {
+      const roles = rolesOf(setup(config, seats, createRng(`seatpins-${i}`)));
+      expect(roles).toMatchObject({ ghost: "jester", lobo: "wolf" });
+      expect(Object.values(roles).filter((r) => r === "wolf")).toHaveLength(2);
+    }
+    expect(() => setup(parseConfig({ seatPins: { nobody2: "seer" } }), seats, createRng("x"))).toThrow(/doesn't exist/);
+    expect(() => setup(parseConfig({ seatPins: { ghost: "jester" } }), seats, createRng("x"))).toThrow(/doesn't fit/);
+    expect(() => setup(parseConfig({ seatPins: { akela: "seer" }, pins: { akela: "wolf" } }), SEATS, createRng("x"))).toThrow(/already pinned/);
   });
 
   it("[WW1-SETUP-2] rejects pins that don't fit and mixes that don't match the seats", () => {

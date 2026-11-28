@@ -5,7 +5,9 @@
   "exports": {
     ".": "./src/index.ts",
     "./scripted": "./src/scripted/index.ts",
-    "./presentation": "./src/presentation/index.ts"
+    "./presentation": "./src/presentation/index.ts",
+    "./prompt": "./src/prompt/index.ts",
+    "./contract": "./src/contract.ts"
   },
   "dependencies": {
     "@ig/core": "*",

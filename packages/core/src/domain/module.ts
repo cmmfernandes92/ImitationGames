@@ -23,8 +23,8 @@ export interface PhaseContext<S, E extends DomainEvent, Cfg> {
   ask<A>(seat: SeatId, spec: RequestSpec<A>): Promise<Action<A>>;
   /** Append one event. Throws to end the phase if the episode has just ended. */
   emit(event: E | FloorEvent, audience: Audience): void;
-  /** Append an action's reasoning, visible to that seat only (ADR 7). Empty text is skipped. */
-  reasoning(action: Action<unknown>, text: string): void;
+  /** Append an action's reasoning, visible to that seat only (ADR 7). Empty or missing text is skipped; AI seats write none (ADR 23). */
+  reasoning(action: Action<unknown>, text: string | undefined): void;
   /** Append an action's aside, visible to the spectator only (ADR 8). Empty text is skipped. */
   aside(action: Action<unknown>, text: string): void;
 }
@@ -56,6 +56,8 @@ export interface ModuleDefinition<S, E extends DomainEvent, Cfg, O> {
   /** Events appended once the episode has ended, before `episode_ended` (for example a role reveal). */
   closing(state: S, ending: Ending<O>): readonly Emission<E>[];
   readonly floorRules: Readonly<Record<string, FloorRule>>;
+  // TODO(ADR 21): prompt text comes through a module's prompt kit, outside this contract. The core
+  // never calls rulesText, and the modules' kits have their own copy; remove it from the contract.
   /** The rules as agents read them. */
   rulesText(config: Cfg): string;
 }

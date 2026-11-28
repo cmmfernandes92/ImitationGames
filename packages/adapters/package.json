@@ -6,9 +6,15 @@
     "./memory-event-store": "./src/memory-event-store.ts",
     "./sqlite-event-store": "./src/sqlite-event-store.ts",
     "./match-log-file": "./src/match-log-file.ts",
-    "./transport": "./src/transport/index.ts"
+    "./transport": "./src/transport/index.ts",
+    "./anthropic-provider": "./src/anthropic-provider.ts",
+    "./gemini-provider": "./src/gemini-provider.ts",
+    "./openai-provider": "./src/openai-provider.ts",
+    "./deepseek-provider": "./src/deepseek-provider.ts",
+    "./sqlite-telemetry": "./src/sqlite-telemetry.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.8.0",
     "@ig/core": "*",
     "better-sqlite3": "^13.0.3",
     "ws": "^8.22.0"

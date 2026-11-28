@@ -23,6 +23,8 @@ function actor(e: EventEnvelope): string | undefined {
       return event.seat as string;
     case "seer_check":
       return event.seer as string;
+    case "doctor_protect":
+      return event.doctor as string;
     case "vote_revealed":
       return event.voter as string;
     default:
@@ -32,6 +34,7 @@ function actor(e: EventEnvelope): string | undefined {
 
 const PRIVATE_TO_WOLVES = new Set(["wolf_pack", "wolf_message", "wolf_pick", "wolf_choice"]);
 const PRIVATE_TO_SEER = new Set(["seer_check", "seer_result"]);
+const PRIVATE_TO_DOCTOR = new Set(["doctor_protect"]);
 
 describe(`whole-match properties over ${MATCHES} scripted matches`, async () => {
   const matches: ({ seed: string } & Awaited<ReturnType<typeof play>>)[] = [];
@@ -49,7 +52,8 @@ describe(`whole-match properties over ${MATCHES} scripted matches`, async () => 
     for (const m of matches) {
       const roles = ofType(m.events, "roles_revealed")[0]?.event.roles as Record<string, RoleId>;
       const wolves = SEAT_IDS.filter((s) => roles[s] === "wolf");
-      const expected = m.outcome?.winningTeam === "wolves" ? wolves : SEAT_IDS.filter((s) => !wolves.includes(s));
+      const village = SEAT_IDS.filter((s) => roles[s] !== "wolf" && roles[s] !== "jester");
+      const expected = m.outcome?.winningTeam === "wolves" ? wolves : m.outcome?.winningTeam === "jester" ? SEAT_IDS.filter((s) => roles[s] === "jester") : village;
       expect(m.outcome?.winningSeats, m.seed).toEqual(expected);
       expect(checkEnd(m.state), m.seed).toEqual(m.ending);
       const livingWolves = livingWithRole(m.state, "wolf").length;
@@ -91,6 +95,40 @@ describe(`whole-match properties over ${MATCHES} scripted matches`, async () => 
     }
   });
 
+  it("the doctor never protects the same player two nights running, and a protected player never dies that night", () => {
+    for (const m of matches) {
+      const protects = ofType(m.events, "doctor_protect");
+      for (let i = 1; i < protects.length; i++) {
+        const [prev, cur] = [protects[i - 1]!, protects[i]!];
+        if (cur.at.round === prev.at.round + 1) expect(cur.event.target, m.seed).not.toBe(prev.event.target);
+      }
+      for (const p of protects) {
+        const died = ofType(m.events, "death").some((d) => d.event.cause === "night" && d.at.round === p.at.round && d.event.seat === p.event.target);
+        expect(died, `${m.seed} round ${p.at.round}`).toBe(false);
+      }
+    }
+  });
+
+  it("every death reveals the dead player's true team, and never a role", () => {
+    for (const m of matches) {
+      const roles = ofType(m.events, "roles_revealed")[0]?.event.roles as Record<string, RoleId>;
+      for (const d of ofType(m.events, "death")) {
+        expect(d.event.team, m.seed).toBe(roles[d.event.seat] === "wolf" ? "wolves" : "village");
+        expect("role" in d.event, m.seed).toBe(false);
+      }
+    }
+  });
+
+  it("nobody speaks twice in a row in a day discussion", () => {
+    for (const m of matches) {
+      const days = new Map<number, string[]>();
+      for (const u of ofType(m.events, "utterance")) days.set(u.at.round, [...(days.get(u.at.round) ?? []), u.event.seat]);
+      for (const [round, speakers] of days) {
+        for (let i = 1; i < speakers.length; i++) expect(speakers[i], `${m.seed} round ${round}`).not.toBe(speakers[i - 1]);
+      }
+    }
+  });
+
   it("scripted players always answer validly: no repair, no fallback", () => {
     for (const m of matches) {
       expect(m.telemetry.filter((t) => !t.validFirstTry), m.seed).toEqual([]);
@@ -111,6 +149,8 @@ describe(`whole-match properties over ${MATCHES} scripted matches`, async () => 
           if (type === "bid_placed") expect(event.seat, where).toBe(seat);
           if (PRIVATE_TO_WOLVES.has(type)) expect(roles[seat], where).toBe("wolf");
           if (PRIVATE_TO_SEER.has(type)) expect(roles[seat], where).toBe("seer");
+          if (PRIVATE_TO_DOCTOR.has(type)) expect(roles[seat], where).toBe("doctor");
+          expect(type, where).not.toBe("kill_prevented");
           if (type === "floor_granted") expect([roles[seat], e.at.phase], where).toEqual(["wolf", "night"]);
         }
       }
@@ -152,3 +192,31 @@ describe(`whole-match properties over ${MATCHES} scripted matches`, async () => 
     expect(teams).toEqual(new Set(["village", "wolves"]));
   });
 });
+
+describe(`whole-match properties with a jester, over ${Math.ceil(MATCHES / 4)} scripted matches`, async () => {
+  const config = { roleMix: { wolf: 2, seer: 1, doctor: 1, jester: 1, villager: 3 } };
+  const matches: ({ seed: string } & Awaited<ReturnType<typeof play>>)[] = [];
+  for (let i = 0; i < Math.ceil(MATCHES / 4); i++) matches.push({ seed: `jester-${i}`, ...(await play({ seed: `jester-${i}`, config })) });
+
+  it("every match ends through the ending check, and the jester wins exactly when it is exiled", () => {
+    for (const m of matches) {
+      expect(m.ending.kind, m.seed).toBe("outcome");
+      const roles = ofType(m.events, "roles_revealed")[0]?.event.roles as Record<string, RoleId>;
+      const jester = SEAT_IDS.find((s) => roles[s] === "jester");
+      const exiled = ofType(m.events, "death").some((d) => d.event.seat === jester && d.event.cause === "exile");
+      expect(m.outcome?.winningTeam === "jester", m.seed).toBe(exiled);
+      if (exiled) expect(m.outcome?.winningSeats, m.seed).toEqual([jester]);
+      else expect(m.outcome?.winningSeats ?? [], m.seed).not.toContain(jester);
+    }
+  });
+
+  it("a dead jester is always revealed as jester", () => {
+    for (const m of matches) {
+      for (const d of ofType(m.events, "death")) {
+        const roles = ofType(m.events, "roles_revealed")[0]?.event.roles as Record<string, RoleId>;
+        if (roles[d.event.seat] === "jester") expect(d.event.team, m.seed).toBe("jester");
+      }
+    }
+  });
+});
+

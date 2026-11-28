@@ -1,175 +1,117 @@
 /**
- * The walking skeleton's page: proves the WebSocket works by listing the live episode's
- * events through the chosen viewer's projection. It imports only types from the core.
+ * The Web Client's composition (ADR 24): the feed client hands received events to the Director,
+ * which asks the episode's module for beats and plays them on the stage and the overlay.
+ *
+ *   ?viewer=spectator | seat:<id>    whose projection to watch (default: the spectator's)
+ *   ?speed=4                         development only: play faster than watching pace
+ *   ?mute                            development only: no sound
+ *   ?dpr=1                           cap the pixel ratio (the stage holds itself to a 1080p budget anyway)
+ *
+ * The status line in the corner shows the frame time and the pixel ratio the stage is drawing at.
  */
-import type { Audience, EventEnvelope, Seat } from "@ig/core/domain";
-import type { FeedMessage } from "@ig/core/ports";
+import type { CoreEvent, EventEnvelope } from "@ig/core/domain";
+import { castSeats } from "./cast/cast.ts";
+import { createDirector, type Director } from "./director/director.ts";
+import { connectFeed } from "./feed/feed-client.ts";
+import { presentationFor } from "./modules/registry.ts";
+import { createOverlay } from "./overlay/overlay.ts";
+import { createSound } from "./sound/ambience.ts";
+import { createStage } from "./stage/stage.ts";
 
-const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const statusEl = $<HTMLSpanElement>("status");
-const viewerEl = $<HTMLSelectElement>("viewer");
-const seedEl = $<HTMLInputElement>("seed");
-const runEl = $<HTMLButtonElement>("run");
-const paceEl = $<HTMLSelectElement>("pace");
-const summaryEl = $<HTMLParagraphElement>("summary");
-const listEl = $<HTMLOListElement>("events");
+const params = new URLSearchParams(location.search);
+const viewer = params.get("viewer") ?? "spectator";
+const speed = Math.max(0.1, Number(params.get("speed")) || 1);
+const muted = params.has("mute");
 
-let socket: WebSocket | undefined;
-let names = new Map<string, string>();
-let episodeId = "";
-let shown = 0;
-const queue: EventEnvelope[] = [];
-let timer: number | undefined;
+const cap = Number(params.get("dpr"));
+const stage = createStage(document.getElementById("stage") as HTMLElement, cap > 0 ? { pixelRatio: cap } : {});
+const overlay = createOverlay(document.getElementById("overlay") as HTMLElement);
+const sound = createSound();
+let director: Director<unknown> | undefined;
+let connection = "connecting";
+/** Set while the places are being built, before anything is shown. */
+let preparing: string | null = null;
+/** Bumped by every new episode, so a preparation that finishes late knows it is no longer wanted. */
+let episode = 0;
 
-function connect(): void {
-  socket?.close();
-  const url = new URL("/ws", location.href);
-  url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
-  url.searchParams.set("viewer", viewerEl.value);
-  const ws = new WebSocket(url);
-  socket = ws;
-  setStatus("connecting");
-  ws.onopen = () => setStatus("open");
-  ws.onclose = () => {
-    if (socket !== ws) return;
-    setStatus("closed");
-    setTimeout(() => socket === ws && connect(), 1500);
-  };
-  ws.onmessage = (message) => receive(JSON.parse(String(message.data)) as FeedMessage);
-}
+/** The status line is redrawn this often, not every frame: changing text over the picture costs the compositor. */
+const STATUS_EVERY = 0.5;
+let sinceStatus = STATUS_EVERY;
 
-function receive(message: FeedMessage): void {
-  switch (message.type) {
-    case "hello":
-      reset("");
-      break;
-    case "episode":
-      reset(message.episodeId);
-      break;
-    case "event":
-      queue.push(message.envelope);
-      drain();
-      break;
-    case "error":
-      summaryEl.textContent = `Error: ${message.message}`;
-      break;
-  }
-}
-
-function reset(id: string): void {
-  episodeId = id;
-  shown = 0;
-  queue.length = 0;
-  listEl.replaceChildren();
-  updateSummary();
-}
-
-/** Pacing is a presentation concern: the engine never waits, the page reveals at its own speed. */
-function drain(): void {
-  if (timer !== undefined) return;
-  const pace = Number(paceEl.value);
-  const step = () => {
-    const next = queue.shift();
-    if (!next) {
-      timer = undefined;
-      return;
-    }
-    render(next);
-    timer = pace > 0 ? window.setTimeout(step, pace) : undefined;
-    if (pace === 0) step();
-  };
-  step();
-}
-
-function render(envelope: EventEnvelope): void {
-  const event = envelope.event as { type: string } & Record<string, unknown>;
-  if (event.type === "episode_started") learnSeats(event.seats as Seat[]);
-
-  const li = document.createElement("li");
-  if (event.type === "phase_started" || event.type === "episode_ended") li.className = "phase";
-  li.append(
-    cell("seq", `#${envelope.seq}`),
-    cell("at", `R${envelope.at.round} · ${envelope.at.phase}`),
-    cell("type", event.type),
-    cell("text", describe(event)),
-    audienceCell(envelope.audience),
-  );
-  listEl.append(li);
-  shown++;
-  updateSummary();
-  if (window.scrollY + window.innerHeight >= document.body.scrollHeight - 80) li.scrollIntoView({ block: "end" });
-}
-
-function cell(className: string, text: string): HTMLSpanElement {
-  const span = document.createElement("span");
-  span.className = className;
-  span.textContent = text;
-  return span;
-}
-
-function audienceCell(audience: Audience): HTMLSpanElement {
-  if (audience.seats === "all") return cell("audience", "everyone");
-  const seats = audience.seats.map(name).join(", ");
-  if (!seats) return cell("audience spectator", "spectator only");
-  return cell(audience.spectator ? "audience" : "audience private", audience.spectator ? `${seats} + spectator` : `${seats} only`);
-}
-
-/** A generic line for any module's event: its fields, with seat ids shown as names. */
-function describe(event: Record<string, unknown>): string {
-  const hidden = new Set(["type", "requestId", "seats", "conversationId"]);
-  return Object.entries(event)
-    .filter(([key, value]) => !hidden.has(key) && !(Array.isArray(value) && value.length === 0))
-    .map(([key, value]) => `${key}: ${show(value)}`)
-    .join(" · ");
-}
-
-function show(value: unknown): string {
-  if (typeof value === "string") return name(value);
-  if (Array.isArray(value)) return `[${value.map(show).join(", ")}]`;
-  if (value && typeof value === "object") {
-    return `{${Object.entries(value)
-      .map(([k, v]) => `${name(k)}: ${show(v)}`)
-      .join(", ")}}`;
-  }
-  return String(value);
-}
-
-function name(id: string): string {
-  return names.get(id) ?? id;
-}
-
-function learnSeats(seats: readonly Seat[]): void {
-  names = new Map(seats.map((s) => [s.seatId, s.displayName]));
-  const current = viewerEl.value;
-  viewerEl.replaceChildren(new Option("Spectator", "spectator"), ...seats.map((s) => new Option(`Seat: ${s.displayName}`, `seat:${s.seatId}`)));
-  viewerEl.value = [...viewerEl.options].some((o) => o.value === current) ? current : "spectator";
-}
-
-function updateSummary(): void {
-  summaryEl.textContent = episodeId
-    ? `${episodeId} · ${shown} events visible to ${viewerEl.selectedOptions[0]?.text ?? "spectator"}`
-    : "Waiting for an episode…";
-}
-
-function setStatus(state: "connecting" | "open" | "closed"): void {
-  statusEl.dataset.state = state;
-  statusEl.textContent = state;
-}
-
-$<HTMLFormElement>("controls").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  runEl.disabled = true;
-  try {
-    const res = await fetch("/api/episodes", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ seed: seedEl.value }),
-    });
-    if (!res.ok) summaryEl.textContent = `Couldn't start: ${((await res.json()) as { error: string }).error}`;
-  } finally {
-    runEl.disabled = false;
-  }
+stage.onFrame((dt) => {
+  director?.update(dt);
+  if (!muted) sound.play(stage.ambience);
+  if ((sinceStatus += dt) < STATUS_EVERY) return;
+  sinceStatus = 0;
+  const frame = `${Math.round(stage.frameMs)} ms · ×${stage.pixelRatio.toFixed(2)} px`;
+  const what = preparing ?? (director ? `${director.presented.length}/${director.received.length} events${director.speed !== 1 ? ` · speed ×${director.speed}` : ""}` : "waiting for an episode");
+  overlay.status(`${connection} · ${what} · ${frame}`);
 });
 
-viewerEl.addEventListener("change", connect);
-connect();
+function begin(envelope: EventEnvelope): void {
+  const started = envelope.event as Extract<CoreEvent, { type: "episode_started" }>;
+  const presentation = presentationFor(started.moduleId);
+  if (!presentation) {
+    overlay.line({ kind: "card", text: `Nothing knows how to show "${started.moduleId}"` });
+    overlay.veil(false);
+    return;
+  }
+  const names = new Map(started.seats.map((s) => [s.seatId, s.displayName]));
+  overlay.names((seat) => names.get(seat) ?? seat);
+  stage.cast(presentation.places, castSeats(started.seats));
+  const next = createDirector({ presentation, stage, screen: overlay, speed });
+  director = next;
+  const mine = ++episode;
+  // every place is built and compiled first, behind the veil, so that no change of place stalls the picture
+  preparing = "preparing places";
+  void stage
+    .prepare((done, total) => {
+      preparing = `preparing places ${done}/${total}`;
+    })
+    .catch((error: unknown) => console.warn("preparing places:", error))
+    .finally(() => {
+      if (mine !== episode) return;
+      preparing = null;
+      // the opening plays behind the start button; the episode waits for it
+      if (presentation.opening) {
+        stage.show(presentation.opening);
+        overlay.veil(false);
+        overlay.start("START", () => {
+          if (!muted) sound.unlock(); // the click is the gesture the browser wants before it lets anything sound
+          overlay.start(null);
+          next.start();
+        });
+      } else next.start();
+    });
+}
+
+// development only: the stage and the Director, to read from the console (and `director.speed` to skip ahead)
+Object.assign(window, { __client: { stage, get director() { return director; } } });
+
+connectFeed(
+  viewer,
+  (message) => {
+    switch (message.type) {
+      case "hello":
+        break;
+      case "episode":
+        episode += 1;
+        preparing = null;
+        director = undefined;
+        overlay.line(null);
+        overlay.start(null);
+        overlay.veil(true);
+        break;
+      case "event":
+        if (message.envelope.event.type === "episode_started") begin(message.envelope);
+        director?.receive(message.envelope);
+        break;
+      case "error":
+        overlay.line({ kind: "card", text: message.message });
+        break;
+    }
+  },
+  (status) => {
+    connection = status;
+  },
+);

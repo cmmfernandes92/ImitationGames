@@ -13,7 +13,7 @@ Diagrams drawn separately per level drift apart. Mermaid renders on GitHub, but 
 ## Decision
 
 - The C4 model (levels 1–3) lives in one Structurizr DSL file, `docs/workspace.dsl`. Every view is generated from that one model.
-- The DSL also pulls in the ADRs and the architecture docs, so the viewer shows diagrams, decisions and docs together.
+- The DSL also pulls in the ADRs and the architecture docs, so the [viewer](../../glossary.md#viewer) shows diagrams, decisions and docs together.
 - It is rendered locally with the `structurizr/structurizr` Docker image (`local` command). Java is never installed on the Mac. The older Structurizr Lite and CLI images are retired and not used.
 - Every view uses **auto-layout**. A view switches to manual layout only if auto-layout makes it unreadable; from then on `docs/workspace.json` is committed, because it holds that view's positions.
 - Exports (Mermaid, PNG, SVG) are only for publishing, generated from the DSL and never edited by hand. Mermaid exports lose manual positions; PNG and SVG keep them.

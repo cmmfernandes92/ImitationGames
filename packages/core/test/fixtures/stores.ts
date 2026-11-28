@@ -24,7 +24,7 @@ export function arrayStore(): EventStore & { events: EventEnvelope[] } {
 
 export function recordingTelemetry(): Telemetry & { entries: RequestTelemetry[] } {
   const entries: RequestTelemetry[] = [];
-  return { entries, recordRequest: (entry) => entries.push(entry) };
+  return { entries, recordRequest: (entry) => entries.push(entry), recordModelCall: () => {} };
 }
 
 export const fixedClock = { now: () => "2026-10-26T12:00:00.000Z" };

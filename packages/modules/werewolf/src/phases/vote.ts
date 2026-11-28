@@ -1,10 +1,11 @@
 import { everyone } from "@ig/core/domain";
 import { tallyPlurality } from "@ig/mechanics";
-import { voteRequest } from "../domain/requests.ts";
+import { NOBODY, voteRequest } from "../domain/requests.ts";
+import { teamOf } from "../domain/roles.ts";
 import { livingSeats } from "../domain/state.ts";
 import type { WerewolfPhase } from "./types.ts";
 
-/** WW1-VOTE-1..4: a secret ballot, a public reveal, then plurality with no exile on a tie. */
+/** WW1-VOTE-1..4: a secret ballot with a vote for nobody, a public reveal, then plurality; nobody or a tie means no exile. */
 export const vote: WerewolfPhase = async (ctx) => {
   const living = livingSeats(ctx.state());
   // Asked all at once: nobody sees another vote before casting their own (WW1-VOTE-2).
@@ -20,14 +21,20 @@ export const vote: WerewolfPhase = async (ctx) => {
     ballots.map(({ seat, form }) => ({ voter: seat, target: form.target })),
     "none",
   );
+  // "Nobody" counts like a candidate: if it has the most votes, or shares the top, nobody is exiled (WW1-VOTE-4).
+  const exiled = tally.chosen === NOBODY ? null : tally.chosen;
   ctx.emit(
     {
       type: "vote_result",
       counts: tally.counts,
-      exiled: tally.chosen,
+      exiled,
       tied: tally.chosen ? [] : tally.leaders,
     },
     everyone,
   );
-  if (tally.chosen) ctx.emit({ type: "death", seat: tally.chosen, cause: "exile" }, everyone);
+  if (exiled) {
+    const role = ctx.state().roles[exiled];
+    if (!role) throw new Error(`${exiled} has no role`);
+    ctx.emit({ type: "death", seat: exiled, cause: "exile", team: teamOf(role) }, everyone);
+  }
 };

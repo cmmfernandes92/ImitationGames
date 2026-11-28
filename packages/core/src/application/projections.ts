@@ -23,7 +23,7 @@ export function seatView(events: readonly EventEnvelope[], seat: SeatId): SeatVi
   return { seat, events: project(events, { kind: "seat", seat }) };
 }
 
-/** SpectatorView: what the screen shows when Carlos spectates. */
+/** SpectatorView: what the screen shows when the operator spectates. */
 export function spectatorView(events: readonly EventEnvelope[]): EventEnvelope[] {
   return project(events, { kind: "spectator" });
 }
@@ -41,14 +41,18 @@ export type EventDescriber = (envelope: EventEnvelope, names: SeatNames) => stri
  */
 export function matchLog(events: readonly EventEnvelope[], describe: EventDescriber): string[] {
   const names = seatNames(events);
-  const lines: string[] = [];
-  for (const envelope of events) {
-    const text = describe(envelope, names) ?? describeCoreEvent(envelope, names);
-    if (text === undefined) continue;
-    const isHeading = ["episode_started", "phase_started", "episode_ended"].includes(envelope.event.type);
-    lines.push(isHeading ? text : `  ${text}`);
-  }
-  return lines;
+  return events.flatMap((envelope) => {
+    const line = matchLogLine(envelope, describe, names);
+    return line === undefined ? [] : [line];
+  });
+}
+
+/** One event as a match log line, for printing an episode live. */
+export function matchLogLine(envelope: EventEnvelope, describe: EventDescriber, names: SeatNames): string | undefined {
+  const text = describe(envelope, names) ?? describeCoreEvent(envelope, names);
+  if (text === undefined) return undefined;
+  const isHeading = ["episode_started", "phase_started", "episode_ended"].includes(envelope.event.type);
+  return isHeading ? text : `  ${text}`;
 }
 
 export function seatNames(events: readonly EventEnvelope[]): SeatNames {

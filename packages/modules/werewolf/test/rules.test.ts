@@ -54,12 +54,18 @@ describe("ending check", () => {
     expect(checkEnd(initialState(SEATS))).toBeNull();
   });
 
-  it("[WW1-END-4] reveals every role at the end, and never on death", async () => {
+  it("[WW1-END-4] reveals the team on every death, never the role, and every role at the end", async () => {
     expect(closing(stateWith([]))).toEqual([
       { event: { type: "roles_revealed", roles: ROLES }, audience: { seats: "all", spectator: true } },
     ]);
     const { events } = await play({ config: PINNED });
-    for (const death of ofType(events, "death")) expect(Object.keys(death.event).sort()).toEqual(["cause", "seat", "type"]);
+    const deaths = ofType(events, "death");
+    expect(deaths.length).toBeGreaterThan(0);
+    for (const death of deaths) {
+      expect(Object.keys(death.event).sort()).toEqual(["cause", "seat", "team", "type"]);
+      expect(death.event.team).toBe(ROLES[death.event.seat] === "wolf" ? "wolves" : "village");
+      expect(death.audience).toEqual({ seats: "all", spectator: true });
+    }
     const reveal = ofType(events, "roles_revealed");
     expect(reveal).toHaveLength(1);
     expect(events.at(-2)?.event.type).toBe("roles_revealed");

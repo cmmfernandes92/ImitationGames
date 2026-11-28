@@ -5,7 +5,10 @@
  *   ports        packages/core/src/ports
  *   application  packages/core/src/application, packages/modules/<m>/src/{phases,scripted,module.ts,…}
  *   adapters     packages/adapters/src, packages/modules/<m>/src/presentation, packages/client/src
+ *   contract     packages/modules/<m>/src/contract.ts: the types a module publishes for its presentation (ADR 24)
  *   roots        apps/server/src, apps/cli/src (the only code that knows concrete adapters)
+ * Inside the client (ADR 24): src/modules/<m>/ is one module's presentation; everything else is shared
+ * and knows no module, except src/modules/registry.ts, which maps a module id to its presentation.
  */
 const CORE_DOMAIN = "^packages/core/src/domain/";
 const MECHANICS = "^packages/mechanics/src/";
@@ -109,16 +112,39 @@ module.exports = {
     },
     {
       name: "client-imports-only-core-types",
-      comment: "The client never imports server code; from the core it takes types only (ADR 2).",
+      comment: "The client never imports server code; from the core it takes types only (ADR 2), and from a module only its contract (ADR 24).",
       severity: "error",
       from: { path: "^packages/client/src/" },
-      to: { pathNot: ["^packages/client/", "^packages/core/src/domain/", "^packages/core/src/ports/"] },
+      to: {
+        pathNot: ["^packages/client/", "^packages/core/src/domain/", "^packages/core/src/ports/", "^packages/modules/[^/]+/src/contract\\.ts$", "^node_modules/"],
+      },
     },
     {
       name: "client-takes-types-not-code",
       severity: "error",
       from: { path: "^packages/client/src/" },
-      to: { path: "^packages/core/", dependencyTypesNot: ["type-only"] },
+      to: { path: ["^packages/core/", "^packages/modules/"], dependencyTypesNot: ["type-only"] },
+    },
+    {
+      name: "client-module-sees-only-its-own-contract",
+      comment: "A module's presentation takes types from its own module's contract, never another's (ADR 24).",
+      severity: "error",
+      from: { path: "^packages/client/src/modules/([^/]+)/" },
+      to: { path: "^packages/modules/", pathNot: "^packages/modules/$1/src/contract\\.ts$" },
+    },
+    {
+      name: "shared-client-knows-no-module",
+      comment: "Shared client code never imports a module's contract or its presentation folder; only the registry does (ADR 24).",
+      severity: "error",
+      from: { path: "^packages/client/src/", pathNot: ["^packages/client/src/modules/"] },
+      to: { path: ["^packages/modules/", "^packages/client/src/modules/[^/]+/"] },
+    },
+    {
+      name: "client-modules-stay-apart",
+      comment: "One module's presentation never imports another's (ADR 24).",
+      severity: "error",
+      from: { path: "^packages/client/src/modules/([^/]+)/" },
+      to: { path: "^packages/client/src/modules/[^/]+/", pathNot: "^packages/client/src/modules/$1/" },
     },
   ],
   options: {

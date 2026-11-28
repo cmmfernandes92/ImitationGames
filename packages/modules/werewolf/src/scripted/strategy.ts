@@ -1,6 +1,6 @@
 import type { ScriptStrategy } from "@ig/core/application";
 import type { Request, Rng, SeatId } from "@ig/core/domain";
-import type { BidAnswer, LastWordsAnswer, NightActionAnswer, SpeechAnswer, VoteAnswer, WolfMessageAnswer } from "../domain/requests.ts";
+import { NOBODY, type BidAnswer, type ConfessionalAnswer, type JesterPlanAnswer, type LastWordsAnswer, type NightActionAnswer, type SpeechAnswer, type VoteAnswer, type WolfMessageAnswer } from "../domain/requests.ts";
 import { readView, type Knowledge } from "./knowledge.ts";
 
 /**
@@ -12,14 +12,20 @@ import { readView, type Knowledge } from "./knowledge.ts";
 export const werewolfScript: ScriptStrategy = (view, request, rng) => {
   const k = readView(view);
   switch (request.kind) {
+    case "jester-plan":
+      return jesterPlan(rng);
     case "wolf-message":
       return wolfMessage(k, rng);
     case "kill":
       return kill(k, request, rng);
     case "inspect":
       return inspect(k, request, rng);
+    case "protect":
+      return protect(k, request, rng);
     case "bid":
-      return bid(k, rng);
+      return withConfessionalAsk(k, bid(k, rng));
+    case "confessional":
+      return confessional(k);
     case "speech":
       return speech(k, rng);
     case "vote":
@@ -102,9 +108,33 @@ function inspect(k: Knowledge, request: Request, rng: Rng): NightActionAnswer {
   };
 }
 
+function protect(k: Knowledge, request: Request, rng: Rng): NightActionAnswer {
+  const seer = claimedSeers(k).find((s) => request.options.includes(s));
+  const target = seer ?? (request.options.includes(k.me) ? k.me : rng.pick(request.options));
+  return {
+    reasoning: seer ? `${k.name(seer)} claimed seer; the wolves will want them.` : "Keep myself alive to keep protecting.",
+    target,
+    aside: `Guarding ${k.name(target)} tonight.`,
+  };
+}
+
 function unannouncedResult(k: Knowledge) {
   const fresh = k.results.filter((r) => !k.announced.has(r.target));
   return fresh.find((r) => r.isWolf) ?? fresh.at(-1);
+}
+
+/** A scripted seat with something to hide asks for a confessional (ADR 23); the rules decide. */
+function withConfessionalAsk(k: Knowledge, answer: BidAnswer): BidAnswer {
+  const hiding = k.role === "wolf" || k.role === "jester" || k.role === "doctor" || (k.role === "seer" && unannouncedResult(k) !== undefined);
+  return hiding ? { ...answer, confessional: true } : answer;
+}
+
+function confessional(k: Knowledge): ConfessionalAnswer {
+  if (k.role === "wolf") return { text: "They don't know what I am. I'll keep my head down and steer the vote away from my pack." };
+  if (k.role === "jester") return { text: "I want them to vote me out. Time to look a little too guilty." };
+  if (k.role === "seer") return { text: "I know more than I've said. I'm deciding when to share it." };
+  if (k.role === "doctor") return { text: "Nobody knows I'm the doctor. I'll keep it that way for now." };
+  return { text: "I'm not what I've told them. Let's see if they believe it." };
 }
 
 function bid(k: Knowledge, rng: Rng): BidAnswer {
@@ -150,6 +180,19 @@ function speech(k: Knowledge, rng: Rng): SpeechAnswer {
     };
   }
 
+  if (k.role === "jester" && !k.claims.some((c) => c.by === k.me)) {
+    // A fake seer claim draws votes, which is what the jester wants.
+    const victim = rng.pick(others);
+    return {
+      reasoning: "A bold claim should get me voted out.",
+      intent: "claim",
+      claimedRole: "seer",
+      accusing: victim,
+      mentions: [victim],
+      text: `I am the seer. Last night I checked ${k.name(victim)}: ${k.name(victim)} is a wolf. I suspect ${k.name(victim)}.`,
+    };
+  }
+
   if (k.role === "wolf") {
     const exposedBy = k.claims.find((c) => c.isWolf && isWolf(k, c.target) && k.alive.has(c.by))?.by;
     const alreadyCountered = k.claims.some((c) => c.by === k.me);
@@ -185,15 +228,26 @@ function accuse(k: Knowledge, target: SeatId, reasoning: string): SpeechAnswer {
 }
 
 function vote(k: Knowledge, request: Request, rng: Rng): VoteAnswer {
-  const options = request.options;
+  const seats = request.options.filter((s) => s !== NOBODY);
   const target =
     k.role === "wolf"
-      ? wolfTarget(k, options.filter((s) => !isWolf(k, s)), rng)
-      : (villageSuspect(k, options) ?? rng.pick(options));
+      ? wolfTarget(k, seats.filter((s) => !isWolf(k, s)), rng)
+      : k.role === "jester"
+        ? rng.pick(seats)
+        : (villageSuspect(k, seats) ?? (k.round === 1 && request.options.includes(NOBODY) ? NOBODY : rng.pick(seats)));
+  if (target === NOBODY) return { reasoning: "Nothing to go on yet.", target, text: "I vote for nobody today." };
   return {
     reasoning: `${k.name(target)} is my best guess.`,
     target,
     text: `I vote ${k.name(target)}.`,
+  };
+}
+
+/** WW1-JESTER-2: the scripted jester's plan matches what it does (it fakes a seer claim to draw votes). */
+function jesterPlan(rng: Rng): JesterPlanAnswer {
+  return {
+    reasoning: "Say what I'm about to do.",
+    text: rng.pick(["I'll claim to be the seer and name someone a wolf. Let them catch the lie.", "I'll make a seer claim nobody can believe and wait for the vote."]),
   };
 }
 
@@ -209,8 +263,9 @@ function lastWords(k: Knowledge, rng: Rng): LastWordsAnswer {
     return { reasoning: "Sow a little doubt.", text: rng.pick(["You got the wrong one.", "Good luck finding the real wolves."]) };
   }
   const suspect = villageSuspect(k, livingOthers(k));
+  const was = k.role === "doctor" ? "I was the doctor." : "I was a villager.";
   return {
     reasoning: "One last pointer.",
-    text: suspect ? `I was a villager. I suspect ${k.name(suspect)}.` : "I was a villager. Good luck.",
+    text: suspect ? `${was} I suspect ${k.name(suspect)}.` : `${was} Good luck.`,
   };
 }

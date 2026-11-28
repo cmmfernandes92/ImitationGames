@@ -1,6 +1,6 @@
 Episode golden: werewolf werewolf-v1, seed golden, seats Akela, Fenrir, Lupin, White Fang, Ghost, Sköll, Hati, Lobo
   Akela is a wolf (wolves)
-  Fenrir is a villager (village)
+  Fenrir is a doctor (village)
   Lupin is a seer (village)
   White Fang is a wolf (wolves)
   Ghost is a villager (village)
@@ -33,9 +33,12 @@ Episode golden: werewolf werewolf-v1, seed golden, seats Akela, Fenrir, Lupin, W
   (Lupin, to the audience) Let's see what Akela really is.
   [seer] Lupin checks Akela
   [seer] Lupin learns Akela is a wolf
+  (Fenrir thinks) Keep myself alive to keep protecting.
+  (Fenrir, to the audience) Guarding Fenrir tonight.
+  [doctor] Fenrir protects Fenrir
 
 == Round 1 · dawn
-  Lupin was killed in the night.
+  Lupin was killed in the night. Team revealed: village.
 
 == Round 1 · day-discussion
   Akela bids 1: A small thought.
@@ -52,7 +55,6 @@ Episode golden: werewolf werewolf-v1, seed golden, seats Akela, Fenrir, Lupin, W
   Akela bids 2: A question for the group.
   Fenrir bids 3: I have a suspicion.
   White Fang bids 0: Listening for now.
-  Ghost bids 0: Listening for now.
   Sköll bids 6: I was accused and must answer.
   Hati bids 0: Listening for now.
   Lobo bids 0: Listening for now.
@@ -64,7 +66,6 @@ Episode golden: werewolf werewolf-v1, seed golden, seats Akela, Fenrir, Lupin, W
   Fenrir bids 3: I have a suspicion.
   White Fang bids 1: A small thought.
   Ghost bids 6: I was accused and must answer.
-  Sköll bids 2: A question for the group.
   Hati bids 1: A small thought.
   Lobo bids 2: A question for the group.
   Floor to Ghost (bid)
@@ -88,7 +89,7 @@ Episode golden: werewolf werewolf-v1, seed golden, seats Akela, Fenrir, Lupin, W
   Hati votes Sköll: "I vote Sköll."
   Lobo votes Sköll: "I vote Sköll."
   Vote: Sköll 6, Ghost 1. Sköll has the most votes.
-  Sköll is exiled.
+  Sköll is exiled. Team revealed: village.
 
 == Round 1 · last-words
   (Sköll thinks) One last pointer.
@@ -114,22 +115,25 @@ Episode golden: werewolf werewolf-v1, seed golden, seats Akela, Fenrir, Lupin, W
   (White Fang, to the audience) Tonight it's Ghost.
   [wolves] White Fang picks Ghost
   [wolves] The wolves choose Ghost
+  (Fenrir thinks) Keep myself alive to keep protecting.
+  (Fenrir, to the audience) Guarding White Fang tonight.
+  [doctor] Fenrir protects White Fang
 
 == Round 2 · dawn
-  Ghost was killed in the night.
+  Ghost was killed in the night. Team revealed: village.
 
 == Round 2 · day-discussion
   Akela bids 2: A question for the group.
-  Fenrir bids 2: A question for the group.
+  Fenrir bids 0: Listening for now.
   White Fang bids 0: Listening for now.
   Hati bids 0: Listening for now.
   Lobo bids 0: Listening for now.
-  Floor to Akela (bid, tie broken by lot)
+  Floor to Akela (bid)
+  (Akela, confessional: wolf) "They don't know what I am. I'll keep my head down and steer the vote away from my pack."
   (Akela thinks) Pointing the village somewhere safe.
   (Akela's form) intent accuse, accusing Hati
   Akela: "Hati has been too quiet. I suspect Hati."
-  Akela bids 3: I have a suspicion.
-  Fenrir bids 0: Listening for now.
+  Fenrir bids 2: A question for the group.
   White Fang bids 1: A small thought.
   Hati bids 6: I was accused and must answer.
   Lobo bids 2: A question for the group.
@@ -138,9 +142,8 @@ Episode golden: werewolf werewolf-v1, seed golden, seats Akela, Fenrir, Lupin, W
   (Hati's form) intent defend, accusing Akela
   Hati: "I'm not a wolf. Akela is pushing a story. I suspect Akela."
   Akela bids 6: I was accused and must answer.
-  Fenrir bids 2: A question for the group.
+  Fenrir bids 1: A small thought.
   White Fang bids 0: Listening for now.
-  Hati bids 3: I have a suspicion.
   Lobo bids 2: A question for the group.
   Floor to Akela (bid)
   (Akela thinks) I need to turn this around.
@@ -159,7 +162,7 @@ Episode golden: werewolf werewolf-v1, seed golden, seats Akela, Fenrir, Lupin, W
   Hati votes Akela: "I vote Akela."
   Lobo votes Hati: "I vote Hati."
   Vote: Hati 4, Akela 1. Hati has the most votes.
-  Hati is exiled.
-  Roles: Akela wolf, Fenrir villager, Lupin seer, White Fang wolf, Ghost villager, Sköll villager, Hati villager, Lobo villager
+  Hati is exiled. Team revealed: village.
+  Roles: Akela wolf, Fenrir doctor, Lupin seer, White Fang wolf, Ghost villager, Sköll villager, Hati villager, Lobo villager
 
 == The wolves win: living wolves equal or outnumber the rest. Winners: Akela, White Fang.

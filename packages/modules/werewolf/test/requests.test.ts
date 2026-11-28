@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   bidRequest,
   inspectRequest,
+  jesterPlanRequest,
   killRequest,
   lastWordsRequest,
   speechRequest,
@@ -28,6 +29,8 @@ describe("request schemas (ADR 8)", () => {
     expect(ok(voteRequest(["a"]).schema, { reasoning: "", target: "a", text: "   " })).toBe(false);
     expect(ok(lastWordsRequest().schema, { reasoning: "", text: "" })).toBe(false);
     expect(ok(wolfMessageRequest(cap).schema, { reasoning: "", text: "go" })).toBe(true);
+    expect(ok(jesterPlanRequest().schema, { reasoning: "", text: " " })).toBe(false);
+    expect(ok(jesterPlanRequest().schema, { reasoning: "", text: "Watch me." })).toBe(true);
   });
 
   it("bids stay on the shared 0–7 integer scale (ADR 14)", () => {
@@ -45,12 +48,14 @@ describe("request schemas (ADR 8)", () => {
     expect(ok(schema, { ...base, accusing: "a" })).toBe(false);
     expect(ok(schema, { ...base, mentions: ["z"] })).toBe(false);
     expect(ok(schema, { ...base, intent: "threaten" })).toBe(false);
-    expect(ok(schema, { ...base, claimedRole: "doctor" })).toBe(false);
+    expect(ok(schema, { ...base, claimedRole: "doctor" })).toBe(true);
+    expect(ok(schema, { ...base, claimedRole: "mayor" })).toBe(false);
   });
 
   it("every fallback is itself a valid answer", () => {
     const options = ["a", "b"];
     const specs = [
+      jesterPlanRequest(),
       wolfMessageRequest(cap),
       killRequest(options),
       inspectRequest(options),
@@ -60,5 +65,18 @@ describe("request schemas (ADR 8)", () => {
       lastWordsRequest(),
     ];
     for (const spec of specs) expect(ok(spec.schema, spec.fallback(options)), spec.kind).toBe(true);
+  });
+
+  it("a vote that falls back is a vote for nobody, whatever the order of the options", () => {
+    const vote = voteRequest(["a", "b"]);
+    expect(vote.fallback(["b", "nobody", "a"]).target).toBe("nobody");
+    expect(vote.fallback(["a", "b", "nobody"]).target).toBe("nobody");
+    // a night action still needs a target: the first of its shuffled options
+    expect(killRequest(["a", "b"]).fallback(["b", "a"]).target).toBe("b");
+  });
+
+  it("AI answers carry no reasoning, and still validate (ADR 23)", () => {
+    expect(ok(voteRequest(["a"]).schema, { target: "a", text: "Out." })).toBe(true);
+    expect(ok(killRequest(["a"]).schema, { target: "a", aside: "" })).toBe(true);
   });
 });

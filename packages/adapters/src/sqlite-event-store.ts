@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS episodes (
   created_at      TEXT NOT NULL,
   ended_at        TEXT
 );
--- One events table: envelope columns plus a JSON payload (ADR 22).
+-- One events table: envelope columns plus a JSON payload.
 CREATE TABLE IF NOT EXISTS events (
   episode_id    TEXT NOT NULL REFERENCES episodes (episode_id),
   seq           INTEGER NOT NULL,

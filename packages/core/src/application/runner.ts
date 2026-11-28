@@ -38,6 +38,11 @@ export interface RunEpisodeInput<S, E extends DomainEvent, Cfg, O> {
   readonly safetyLimit?: number;
   /** Called after each event is appended, for live consumers such as the transport. */
   readonly onEvent?: (envelope: EventEnvelope<EpisodeEvent<E>>) => void;
+  /**
+   * Aborts the episode from outside, for example when a spend cap is reached or a provider
+   * rejects the API key. Checked before and after every request; the ending is `aborted`.
+   */
+  readonly signal?: AbortSignal;
 }
 
 export interface EpisodeResult<S, E extends DomainEvent, O> {
@@ -83,6 +88,8 @@ export async function runEpisode<S, E extends DomainEvent, Cfg, O>(
   let ending: Ending<O> | null = null;
   let error: unknown;
   let requestCount = 0;
+  /** Answers still being produced; awaited before the episode closes, so none outlives it. */
+  const inflight = new Set<Promise<unknown>>();
 
   store.createEpisode({
     episodeId,
@@ -121,8 +128,14 @@ export async function runEpisode<S, E extends DomainEvent, Cfg, O>(
     }
   }
 
+  function throwIfAborted(): void {
+    const signal = input.signal;
+    if (signal?.aborted) throw signal.reason instanceof Error ? signal.reason : new Error(String(signal.reason ?? "aborted"));
+  }
+
   async function ask<A>(seat: SeatId, spec: RequestSpec<A>): Promise<Action<A>> {
     if (ending) throw new EpisodeOver();
+    throwIfAborted();
     if (!seatIds.has(seat)) throw new Error(`unknown seat ${seat}`);
     if (!module.isActive(state, seat)) {
       throw new Error(`${seat} is not active and cannot be asked for ${spec.kind}`);
@@ -147,12 +160,19 @@ export async function runEpisode<S, E extends DomainEvent, Cfg, O>(
     for (let attempt = 1; attempt <= 2; attempt++) {
       const asked: Request = attempt === 1 ? request : { ...request, repair: errors.at(-1) ?? "invalid answer" };
       let raw: unknown;
+      const answering = agent.act(view, asked, input.signal ? { signal: input.signal } : {});
+      inflight.add(answering);
       try {
-        raw = await agent.act(view, asked);
+        raw = await answering;
       } catch (err) {
+        throwIfAborted();
         errors.push(`agent error: ${err instanceof Error ? err.message : String(err)}`);
         continue;
+      } finally {
+        inflight.delete(answering);
       }
+      throwIfAborted();
+      if (ending) throw new EpisodeOver();
       const parsed = spec.schema.safeParse(raw);
       if (parsed.success) {
         telemetry?.recordRequest({
@@ -195,7 +215,7 @@ export async function runEpisode<S, E extends DomainEvent, Cfg, O>(
     ask,
     emit: (event, audience) => emit(event, audience),
     reasoning(action, text) {
-      if (text.trim()) emit({ type: "reasoning", seat: action.seat, requestId: action.requestId, text }, privateTo(action.seat));
+      if (text?.trim()) emit({ type: "reasoning", seat: action.seat, requestId: action.requestId, text }, privateTo(action.seat));
     },
     aside(action, text) {
       if (text.trim()) emit({ type: "aside", seat: action.seat, requestId: action.requestId, text }, spectatorOnly);
@@ -237,6 +257,9 @@ export async function runEpisode<S, E extends DomainEvent, Cfg, O>(
       ending = { kind: "aborted", reason: err instanceof Error ? err.message : String(err) };
     }
   }
+
+  // Parallel requests can still be answering after one of them aborted the episode.
+  await Promise.allSettled([...inflight]);
 
   const final = ending as Ending<O>;
   for (const emission of module.closing(state, final)) append(emission.event, emission.audience);

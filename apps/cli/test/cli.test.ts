@@ -10,7 +10,7 @@ afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 const cli = (...args: string[]) => execFileSync(process.execPath, [main, ...args], { encoding: "utf8", cwd: dir });
 
-describe("CLI (ADR 22: one command plays a whole match in seconds)", () => {
+describe("CLI: one command plays a whole match in seconds", () => {
   it("plays a match, stores it in SQLite and writes its txt log", () => {
     const started = Date.now();
     const out = cli("--seed", "cli", "--quiet", "--db", join(dir, "match.db"), "--logs", join(dir, "logs"));

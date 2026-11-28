@@ -1,11 +1,16 @@
 import { onlySeats } from "@ig/core/domain";
 import { nextInTurn, tallyPlurality } from "@ig/mechanics";
-import { inspectRequest, killRequest, wolfMessageRequest } from "../domain/requests.ts";
+import { inspectRequest, jesterPlanRequest, killRequest, protectRequest, wolfMessageRequest } from "../domain/requests.ts";
 import { livingNonWolves, livingSeats, livingWithRole } from "../domain/state.ts";
 import type { WerewolfPhase } from "./types.ts";
 
-/** WW1-NIGHT-1: the wolf meeting, then the seer. The kill takes effect at dawn; the seer's result comes at once (WW1-NIGHT-5). */
+/**
+ * WW1-NIGHT-1: on the first night the jester's plan, then every night the wolf meeting, the seer, the doctor.
+ * The kill takes effect at dawn; the seer's result comes at once (WW1-NIGHT-5).
+ */
 export const night: WerewolfPhase = async (ctx) => {
+  if (ctx.round === 1) await jesterMoment(ctx);
+
   const wolves = livingWithRole(ctx.state(), "wolf");
   const wolvesAndSpectator = onlySeats(wolves, { spectator: true });
 
@@ -40,7 +45,21 @@ export const night: WerewolfPhase = async (ctx) => {
   );
   if (tally.chosen) ctx.emit({ type: "wolf_choice", target: tally.chosen, tieBreak: tally.tieBreak }, wolvesAndSpectator);
 
-  // WW1-NIGHT-4: the seer checks someone new, if it's alive and anyone is left.
+  await seerMoment(ctx);
+  await doctorMoment(ctx);
+};
+
+/** WW1-JESTER-2: on the first night only, the jester tells the audience how it plans to play. No player hears it. */
+const jesterMoment: WerewolfPhase = async (ctx) => {
+  const jester = livingWithRole(ctx.state(), "jester")[0];
+  if (!jester) return;
+  const plan = await ctx.ask(jester, jesterPlanRequest());
+  ctx.reasoning(plan, plan.form.reasoning);
+  ctx.emit({ type: "jester_plan", seat: jester, requestId: plan.requestId, text: plan.form.text }, onlySeats([jester], { spectator: true }));
+};
+
+/** WW1-NIGHT-4: the seer checks someone new, if it's alive and anyone is left. */
+const seerMoment: WerewolfPhase = async (ctx) => {
   const state = ctx.state();
   const seer = livingWithRole(state, "seer")[0];
   if (!seer) return;
@@ -54,5 +73,23 @@ export const night: WerewolfPhase = async (ctx) => {
   ctx.emit(
     { type: "seer_result", seer, target: check.form.target, isWolf: state.roles[check.form.target] === "wolf" },
     seerAndSpectator,
+  );
+};
+
+/** WW1-NIGHT-6: the doctor protects any living player, themselves included, but not last night's choice. */
+const doctorMoment: WerewolfPhase = async (ctx) => {
+  const state = ctx.state();
+  const doctor = livingWithRole(state, "doctor")[0];
+  if (!doctor) return;
+  const last = state.lastProtected;
+  const barred = last && last.round === ctx.round - 1 ? last.target : null;
+  const options = livingSeats(state).filter((seat) => seat !== barred);
+  if (options.length === 0) return;
+  const protect = await ctx.ask(doctor, protectRequest(options));
+  ctx.reasoning(protect, protect.form.reasoning);
+  ctx.aside(protect, protect.form.aside);
+  ctx.emit(
+    { type: "doctor_protect", doctor, requestId: protect.requestId, target: protect.form.target },
+    onlySeats([doctor], { spectator: true }),
   );
 };

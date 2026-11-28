@@ -12,7 +12,7 @@ export type CoreEvent =
       readonly seats: readonly Seat[];
     }
   | { readonly type: "phase_started"; readonly round: number; readonly phase: string }
-  /** A seat's private reasoning for one action: that seat only (ADR 7). */
+  /** A seat's private reasoning for one action: that seat only (ADR 7). AI seats write none (ADR 23). */
   | { readonly type: "reasoning"; readonly seat: SeatId; readonly requestId: RequestId; readonly text: string }
   /** A seat's one-line aside to the audience: the spectator only (ADR 8). */
   | { readonly type: "aside"; readonly seat: SeatId; readonly requestId: RequestId; readonly text: string }

@@ -14,7 +14,7 @@ The AI Traitors prototype's engine imported the web server in 7 places and kept 
 
 - Four rings, every dependency pointing inward: **domain** (pure types and rules, no I/O), **application** (use cases), **ports** (interfaces the application owns), **adapters** (providers, storage, transport, UI).
 - A composition root per runnable container (`apps/server`, `apps/cli`) is the only code that knows concrete adapters.
-- Modules plug into the inner rings through the `ModuleDefinition` contract (ADR 9). A module's own scene or host lines sit with the adapters.
+- [Modules](../../glossary.md#module) plug into the inner rings through the `ModuleDefinition` contract (ADR 9). A module's own scene or [host](../../glossary.md#host) lines sit with the adapters.
 - A dependency linter (dependency-cruiser) fails the build when a ring imports outward, or when the client imports server code.
 
 ## Consequences

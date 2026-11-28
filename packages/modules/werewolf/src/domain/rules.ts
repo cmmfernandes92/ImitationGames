@@ -9,6 +9,7 @@ import {
   type SeatId,
 } from "@ig/core/domain";
 import type { WerewolfConfig } from "./config.ts";
+import { NOBODY } from "./requests.ts";
 import type { WerewolfEvent } from "./events.ts";
 import { ROLE_IDS, teamOf, type RoleId, type Team } from "./roles.ts";
 import {
@@ -28,20 +29,30 @@ export interface WerewolfOutcome {
 
 /** WW1-SETUP-1..3: deal roles from the seed, honouring pins, and tell each seat (and the wolves) privately. */
 export function setup(config: WerewolfConfig, seats: readonly Seat[], rng: Rng): Emission<WerewolfEvent>[] {
+  if (seats.some((s) => s.seatId === NOBODY)) throw new Error(`"${NOBODY}" is reserved for the vote for nobody and can't be a seat id`);
   const mix = config.roleMix;
-  const total = mix.wolf + mix.seer + mix.villager;
+  const total = ROLE_IDS.reduce((sum, role) => sum + mix[role], 0);
   if (total !== seats.length) {
     throw new Error(`the role mix has ${total} roles but there are ${seats.length} seats`);
   }
 
   const remaining: Record<RoleId, number> = { ...mix };
   const roles = new Map<SeatId, RoleId>();
+  const pin = (seat: Seat, role: RoleId, what: string) => {
+    if (roles.has(seat.seatId)) throw new Error(`pin ${what}: seat ${seat.seatId} is already pinned`);
+    if (remaining[role] === 0) throw new Error(`pin ${what}: ${role} doesn't fit the role mix`);
+    remaining[role]--;
+    roles.set(seat.seatId, role);
+  };
+  for (const [seatId, role] of Object.entries(config.seatPins)) {
+    const seat = seats.find((s) => s.seatId === seatId);
+    if (!seat) throw new Error(`pinned seat ${seatId} doesn't exist`);
+    pin(seat, role, seatId);
+  }
   for (const [contestant, role] of Object.entries(config.pins)) {
     const seat = seats.find((s) => s.contestantId === contestant);
     if (!seat) throw new Error(`pinned contestant ${contestant} has no seat`);
-    if (remaining[role] === 0) throw new Error(`pin ${contestant}: ${role} doesn't fit the role mix`);
-    remaining[role]--;
-    roles.set(seat.seatId, role);
+    pin(seat, role, contestant);
   }
   const pool = rng.shuffle(ROLE_IDS.flatMap((role) => Array.from({ length: remaining[role] }, () => role)));
   for (const seat of seats) {
@@ -60,9 +71,10 @@ export function setup(config: WerewolfConfig, seats: readonly Seat[], rng: Rng):
   return emissions;
 }
 
-/** WW1-END-1, WW1-END-2. Checked after every event, so after every death (WW1-END-3). */
+/** WW1-JESTER-1, WW1-END-1, WW1-END-2. Checked after every event, so after every death (WW1-END-3). */
 export function checkEnd(state: WerewolfState): Ending<WerewolfOutcome> | null {
   if (!allRolesDealt(state)) return null;
+  if (state.jesterExiled) return outcome(state, "jester", "the jester was exiled");
   const wolves = livingWithRole(state, "wolf").length;
   const others = livingNonWolves(state).length;
   if (wolves === 0) return outcome(state, "village", "no wolves are alive");
