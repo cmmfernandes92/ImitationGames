@@ -17,8 +17,15 @@
     "lint:deps": "depcruise packages apps --config .dependency-cruiser.cjs",
     "check": "npm run typecheck && npm run lint:deps && npm test",
     "build:client": "vite build packages/client",
+    "bake": "node packages/client/build/bake.ts",
     "match": "node apps/cli/src/main.ts",
-    "server": "npm run build:client && node apps/server/src/main.ts"
+    "server": "npm run build:client && node apps/server/src/main.ts",
+    "hunger-games": "node apps/cli/src/hunger-games.ts",
+    "reflect": "node apps/cli/src/reflect.ts",
+    "canon": "node apps/cli/src/canon.ts",
+    "notebooks": "node apps/cli/src/notebooks.ts",
+    "town-hall": "node apps/cli/src/town-hall.ts",
+    "episodes": "node apps/cli/src/episodes.ts"
   },
   "devDependencies": {
     "@swc/core": "^1.16.20",

@@ -16,4 +16,6 @@ export type CoreEvent =
   | { readonly type: "reasoning"; readonly seat: SeatId; readonly requestId: RequestId; readonly text: string }
   /** A seat's one-line aside to the audience: the spectator only (ADR 8). */
   | { readonly type: "aside"; readonly seat: SeatId; readonly requestId: RequestId; readonly text: string }
+  /** A puppetmaster's direction to a guided seat: that seat and the spectator only; never opens (ADR 33). */
+  | { readonly type: "direction_given"; readonly seat: SeatId; readonly text: string }
   | { readonly type: "episode_ended"; readonly ending: Ending };

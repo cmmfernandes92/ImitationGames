@@ -26,6 +26,8 @@ export interface CountConfig {
   throwMessage: string;
   /** Ask every seat at once instead of in turn. */
   parallel: boolean;
+  /** A repair attempt over 3 is mended to 3 instead of falling back. */
+  mendRepairs?: boolean;
 }
 
 export type CountEvent =
@@ -65,7 +67,10 @@ const speak: Phase<CountState, CountEvent, CountConfig> = async (ctx) => {
   if (ctx.config.throwMessage) throw new Error(ctx.config.throwMessage);
   const state = ctx.state();
   const askable = state.seats.filter((s) => ctx.config.askInactive || !state.inactive.includes(s));
-  const say = (seat: SeatId) => ctx.ask(seat, sayRequest());
+  const mended: Schema<SayAnswer> = {
+    safeParse: (input) => saySchema.safeParse({ ...(input as SayAnswer), n: Math.min(3, (input as SayAnswer).n) }),
+  };
+  const say = (seat: SeatId) => ctx.ask(seat, { ...sayRequest(), ...(ctx.config.mendRepairs ? { repairSchema: mended } : {}) });
   const answers = ctx.config.parallel ? await Promise.all(askable.map(say)) : undefined;
   for (const [i, seat] of askable.entries()) {
     const action = answers ? answers[i]! : await say(seat);

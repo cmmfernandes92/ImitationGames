@@ -5,6 +5,10 @@
   "dependencies": {
     "@ig/adapters": "*",
     "@ig/core": "*",
-    "@ig/werewolf": "*"
+    "@ig/disco-elysium": "*",
+    "@ig/werewolf": "*",
+    "@ig/hunger-games": "*",
+    "@ig/memory": "*",
+    "@ig/town-hall": "*"
   }
 }

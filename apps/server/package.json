@@ -5,6 +5,7 @@
   "dependencies": {
     "@ig/adapters": "*",
     "@ig/core": "*",
-    "@ig/werewolf": "*"
+    "@ig/werewolf": "*",
+    "@ig/town-hall": "*"
   }
 }

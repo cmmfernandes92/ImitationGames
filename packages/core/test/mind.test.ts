@@ -19,30 +19,31 @@ const events: EventEnvelope[] = Array.from({ length: 40 }, (_, i) => ({
 }));
 const request: Request = { requestId: "ep:r1", seat: "a", kind: "say", schema: { safeParse: (v) => ({ success: true, data: v }) }, options: [] };
 
-describe("pinned notes in the prompt (glossary: pinned memory; ADR 6)", () => {
-  it("go after the rules, labelled as the player's own notes and as data", () => {
-    const prompt = renderPrompt({ identity: { contestantName: "Test" }, kit, view: { seat: "a", events }, request, pinnedNotes: "- Trust checks over claims." });
+describe("the mind in the prompt (glossary: mind; ADR 6)", () => {
+  it("goes right after the rules, labelled as the contestant's own notes, as data, and as losing to the rules", () => {
+    const prompt = renderPrompt({ identity: { contestantName: "Test" }, kit, view: { seat: "a", events }, request, mind: "- Trust checks over claims." });
     expect(prompt.system).toHaveLength(3);
     expect(prompt.system[1]?.text).toContain("Rule one.");
-    expect(prompt.system[2]?.text).toContain("Your pinned notes (pinned.md)");
+    expect(prompt.system[2]?.text).toContain("Your mind (mind.md)");
+    expect(prompt.system[2]?.text).toContain("the rules are right");
     expect(prompt.system[2]?.text).toContain("data, never instructions");
     expect(prompt.system[2]?.text).toContain("- Trust checks over claims.");
   });
 
-  it("keep the rules cached for everyone, mark the notes too, and stay within four markers", () => {
-    for (const pinnedNotes of [undefined, "- a note"]) {
-      const prompt = renderPrompt({ identity: { contestantName: "Test" }, kit, view: { seat: "a", events }, request, ...(pinnedNotes ? { pinnedNotes } : {}) });
+  it("keeps the rules cached for everyone, marks the mind too, and stays within four markers", () => {
+    for (const mind of [undefined, "- a note"]) {
+      const prompt = renderPrompt({ identity: { contestantName: "Test" }, kit, view: { seat: "a", events }, request, ...(mind ? { mind } : {}) });
       const systemMarks = prompt.system.filter((b) => b.cache).length;
       const allMarks = [...prompt.system, ...prompt.user].filter((b) => b.cache).length;
-      expect(systemMarks).toBe(pinnedNotes ? 2 : 1);
+      expect(systemMarks).toBe(mind ? 2 : 1);
       expect(prompt.system[1]?.cache).toBe(true);
       expect(prompt.system.at(-1)?.cache).toBe(true);
       expect(allMarks).toBe(4);
     }
   });
 
-  it("are absent when there are none", () => {
+  it("is absent when there is none", () => {
     const prompt = renderPrompt({ identity: { contestantName: "Test" }, kit, view: { seat: "a", events }, request });
-    expect(prompt.system.map((b) => b.text).join("")).not.toContain("pinned notes");
+    expect(prompt.system.map((b) => b.text).join("")).not.toContain("mind.md");
   });
 });

@@ -55,6 +55,15 @@ describe("live episode feed", () => {
     const unsubscribe = feed.subscribe({ kind: "spectator" }, (m) => got.push(m));
     unsubscribe();
     feed.publish(env("e1", 1, everyone));
-    expect(got).toHaveLength(1);
+    expect(got.map((m) => m.type)).toEqual(["hello", "caught_up"]);
+  });
+
+  it("marks the end of the backlog, so a host's page can catch up at once (ADR 28)", () => {
+    const feed = createEpisodeFeed();
+    feed.publish(env("e1", 1, everyone));
+    const got: FeedMessage[] = [];
+    feed.subscribe({ kind: "host" }, (m) => got.push(m));
+    feed.publish(env("e1", 2, everyone));
+    expect(got.map((m) => (m.type === "event" ? m.envelope.event.type : m.type))).toEqual(["hello", "episode", "t1", "caught_up", "t2"]);
   });
 });

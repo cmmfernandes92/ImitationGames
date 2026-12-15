@@ -1,5 +1,17 @@
 import type { ModelEffort } from "@ig/core/domain";
-import { ModelCallError, type ModelProvider, type ModelRequest, type ModelReply, type ModelUsage, type PromptBlock } from "@ig/core/ports";
+import {
+  ModelCallError,
+  type ModelProvider,
+  type ModelRequest,
+  type ModelReply,
+  type ModelUsage,
+  type PromptBlock,
+  type ToolSession,
+  type ToolSessionInput,
+  type ToolSessionProvider,
+  type ToolSessionStart,
+  type ToolTurn,
+} from "@ig/core/ports";
 
 /*
  * Started as a copy of the OpenAI adapter, on purpose: DeepSeek's Responses API looks like
@@ -59,11 +71,7 @@ interface DeepSeekResponse {
   model?: string;
   status?: string;
   incomplete_details?: { reason?: string } | null;
-  output?: {
-    type: string;
-    summary?: { type: string; text?: string }[];
-    content?: { type: string; text?: string; refusal?: string }[];
-  }[];
+  output?: DeepSeekItem[];
   usage?: {
     input_tokens?: number;
     /** Part of `input_tokens`. */
@@ -72,6 +80,18 @@ interface DeepSeekResponse {
     output_tokens_details?: { reasoning_tokens?: number };
   };
   error?: { message?: string; type?: string; code?: string } | null;
+}
+
+/** One output item. A tool session sends every item back as it came, less its id and status, so unknown fields are kept. */
+interface DeepSeekItem {
+  type: string;
+  summary?: { type: string; text?: string }[];
+  content?: { type: string; text?: string; refusal?: string }[];
+  /** On `function_call` items. */
+  call_id?: string;
+  name?: string;
+  arguments?: string;
+  [field: string]: unknown;
 }
 
 /** How much of a cut-off attempt's text goes back to the model on the retry. */
@@ -98,7 +118,7 @@ interface Attempt {
  * cut-off attempt is retried once, here, with thinking switched off, the tail of where it had got
  * to, and a plain request to fill in the form. Every HTTP attempt has a time limit (ADR 25).
  */
-export function createDeepSeekProvider(options: DeepSeekProviderOptions): ModelProvider {
+export function createDeepSeekProvider(options: DeepSeekProviderOptions): ModelProvider & ToolSessionProvider {
   const maxRetries = options.maxRetries ?? 6;
   const timeoutMs = options.timeoutMs ?? 240_000;
 
@@ -140,6 +160,7 @@ export function createDeepSeekProvider(options: DeepSeekProviderOptions): ModelP
     name: "deepseek",
     async complete(call: ModelRequest): Promise<ModelReply> {
       if (!PRICES[call.model]) throw new ModelCallError(`no price for ${call.model} in the DeepSeek adapter`, { fatal: true });
+      if (call.images?.length) throw new ModelCallError("the DeepSeek adapter doesn't send pictures yet (ADR 30)", { fatal: true });
       const started = performance.now();
       const user = text(call.user);
       const attempts = [await attempt(call, user, call.effort ? EFFORT[call.effort] : undefined)];
@@ -176,7 +197,95 @@ export function createDeepSeekProvider(options: DeepSeekProviderOptions): ModelP
         latencyMs: Math.round(performance.now() - started),
       };
     },
+
+    /**
+     * A native tool session for memory sessions (ADR 26), on DeepSeek's Responses API. Every turn
+     * sends the whole session: each output item goes back as returned (its raw thinking included),
+     * less the `id` and `status` DeepSeek doesn't take back. Results go back as `function_call_output`
+     * items. Caching is automatic. A turn that runs out of room comes back as `max_tokens`, with no
+     * retry (ADR 26).
+     */
+    startToolSession(start: ToolSessionStart): ToolSession {
+      const tools = start.tools.map((t) => ({ type: "function", name: t.name, description: t.description, parameters: t.parameters }));
+      let input: DeepSeekItem[] = [userMessage(start.firstMessage)];
+      let turns = 0;
+      return {
+        async next(next?: ToolSessionInput): Promise<ToolTurn> {
+          if (!PRICES[start.model]) throw new ModelCallError(`no price for ${start.model} in the DeepSeek adapter`, { fatal: true });
+          if ((turns === 0) !== (next === undefined)) throw new Error("a tool session's first turn takes no input, and every later turn needs one");
+          // Committed only when the turn succeeds, so a failed turn can be sent again.
+          const sent = next ? [...input, ...inputItems(next)] : input;
+          const started = performance.now();
+          const body = JSON.stringify({
+            model: start.model,
+            instructions: start.system,
+            input: sent,
+            tools,
+            max_output_tokens: start.maxOutputTokens,
+            ...(start.effort ? { reasoning: { effort: EFFORT[start.effort] } } : {}),
+          });
+          const json = await post(body, options.apiKey, maxRetries, timeoutMs, start.signal);
+          const items = json.output ?? [];
+          input = [...sent, ...items.map(withoutIdAndStatus)];
+          turns++;
+          const cached = json.usage?.input_tokens_details?.cached_tokens ?? 0;
+          const usage: ModelUsage = {
+            input: (json.usage?.input_tokens ?? 0) - cached,
+            output: json.usage?.output_tokens ?? 0,
+            cacheRead: cached,
+            cacheWrite: 0,
+            thinking: json.usage?.output_tokens_details?.reasoning_tokens ?? 0,
+          };
+          const calls = items.filter((i) => i.type === "function_call").map((i) => ({ id: i.call_id ?? "", name: i.name ?? "", args: parseArguments(i.arguments) }));
+          const content = items.filter((i) => i.type === "message").flatMap((i) => i.content ?? []);
+          const thinking = items
+            .filter((i) => i.type === "reasoning")
+            .flatMap((i) => [...(i.summary ?? []), ...(i.content ?? [])])
+            .map((t) => t.text ?? "")
+            .join("\n\n")
+            .trim();
+          const stop = stopReason(json, content.some((c) => c.type === "refusal"));
+          return {
+            model: json.model ?? start.model,
+            calls,
+            text: content.filter((c) => c.type === "output_text").map((c) => c.text ?? "").join(""),
+            ...(thinking ? { thinkingSummary: thinking } : {}),
+            stopReason: stop === "end_turn" && calls.length ? "tool_use" : stop,
+            usage,
+            costUsd: deepseekCost(start.model, usage),
+            latencyMs: Math.round(performance.now() - started),
+          };
+        },
+      };
+    },
   };
+}
+
+const userMessage = (text: string): DeepSeekItem => ({ type: "message", role: "user", content: [{ type: "input_text", text }] });
+
+/** A tool session's input as Responses API items: the last turn's results, or a plain user message. */
+function inputItems(input: ToolSessionInput): DeepSeekItem[] {
+  if (input.kind === "message") return [userMessage(input.text)];
+  return input.results.map((r) => ({ type: "function_call_output", call_id: r.callId, output: r.output }));
+}
+
+function withoutIdAndStatus(item: DeepSeekItem): DeepSeekItem {
+  const { id: _id, status: _status, ...rest } = item;
+  return rest as DeepSeekItem;
+}
+
+/**
+ * A call's arguments arrive as a JSON string. Arguments that aren't a JSON object are kept whole
+ * under `_raw`, so the call fails its tool's schema check and telemetry shows what was sent.
+ */
+function parseArguments(args: string | undefined): Record<string, unknown> {
+  try {
+    const parsed: unknown = JSON.parse(args ?? "{}");
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) return parsed as Record<string, unknown>;
+  } catch {
+    // Kept raw below.
+  }
+  return { _raw: args ?? "" };
 }
 
 /** The port's stop reasons use Anthropic's words ("end_turn" is a finished answer). */

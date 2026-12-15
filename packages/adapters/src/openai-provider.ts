@@ -1,4 +1,16 @@
-import { ModelCallError, type ModelProvider, type ModelRequest, type ModelReply, type ModelUsage, type PromptBlock } from "@ig/core/ports";
+import {
+  ModelCallError,
+  type ModelProvider,
+  type ModelRequest,
+  type ModelReply,
+  type ModelUsage,
+  type PromptBlock,
+  type ToolSession,
+  type ToolSessionInput,
+  type ToolSessionProvider,
+  type ToolSessionStart,
+  type ToolTurn,
+} from "@ig/core/ports";
 
 /**
  * USD per million tokens, Standard tier. Source: developers.openai.com/api/docs/pricing, checked 23 Nov 2026.
@@ -15,6 +27,7 @@ interface Price {
 const CACHE_WRITE_FACTOR = 1.25;
 
 const PRICES: Readonly<Record<string, Price>> = {
+  "gpt-6.3-astra": { input: 8, output: 40, cacheReadFactor: 0.05 },
   "gpt-6.2-astra": { input: 8, output: 40, cacheReadFactor: 0.05 },
   "gpt-6.2-sol": { input: 2, output: 10, cacheReadFactor: 0.05 },
   "gpt-6.1-terra": { input: 1, output: 5, cacheReadFactor: 0.05 },
@@ -44,15 +57,79 @@ export interface OpenAIProviderOptions {
 const URL = "https://api.openai.com/v1/responses";
 const text = (blocks: readonly PromptBlock[]) => blocks.map((b) => b.text).join("\n\n");
 
+/**
+ * Log blocks per cache chunk, counted from the start of the log. One call's write points are the
+ * next call's breakpoints as long as a seat's log grows by fewer than two chunks between its calls.
+ */
+const CHUNK = 16;
+/**
+ * A log block this long gets a breakpoint of its own right after it. An aftermath's log opens with a
+ * whole match record: while that log is shorter than a chunk its only other breakpoint moves with
+ * every line, so without this one the record would never be read from the cache.
+ */
+const LONG_BLOCK_CHARS = 8_000;
+const EXPLICIT = { mode: "explicit" } as const;
+
+interface InputTextPart {
+  readonly type: "input_text";
+  readonly text: string;
+  readonly prompt_cache_breakpoint?: typeof EXPLICIT;
+}
+
+/**
+ * Splits user blocks into `input_text` parts for explicit prompt caching: fixed `CHUNK`-sized log
+ * chunks counted from the start (breakpoints on the last two whole chunks and the last chunk),
+ * followed by the tail after the last cache-marked block with no breakpoint. The first block of
+ * `LONG_BLOCK_CHARS` or more also ends a part, with a breakpoint in place of the older whole chunk's:
+ * the log only grows, so that breakpoint never moves. Each part except the
+ * last ends with the `"\n\n"` separator so concatenating all parts reproduces `text(blocks)` verbatim
+ * while keeping chunk boundaries stable across calls (OpenAI matches cached prefixes only at a
+ * request's own breakpoints).
+ */
+function userTextParts(blocks: readonly PromptBlock[]): InputTextPart[] {
+  if (blocks.length === 0) return [{ type: "input_text", text: "" }];
+  let lastCached = -1;
+  for (let i = blocks.length - 1; i >= 0; i--) {
+    if (blocks[i]!.cache) {
+      lastCached = i;
+      break;
+    }
+  }
+  const log = lastCached >= 0 ? blocks.slice(0, lastCached + 1) : [];
+  const tail = blocks.slice(lastCached + 1);
+  const wholeChunks = Math.floor(log.length / CHUNK);
+  const long = log.findIndex((b) => b.text.length >= LONG_BLOCK_CHARS);
+  const movingWholeChunks = long >= 0 ? 1 : 2;
+
+  const entries: { readonly blocks: readonly PromptBlock[]; readonly breakpoint: boolean }[] = [];
+  for (let start = 0, idx = 0; start < log.length; start += CHUNK, idx++) {
+    const end = Math.min(start + CHUNK, log.length);
+    const breakpoint = (idx < wholeChunks && idx >= wholeChunks - movingWholeChunks) || end === log.length;
+    if (long >= start && long < end - 1) {
+      entries.push({ blocks: log.slice(start, long + 1), breakpoint: true }, { blocks: log.slice(long + 1, end), breakpoint });
+    } else {
+      entries.push({ blocks: log.slice(start, end), breakpoint: breakpoint || long === end - 1 });
+    }
+  }
+  if (tail.length > 0) entries.push({ blocks: tail, breakpoint: false });
+
+  return entries.map((entry, idx) => ({
+    type: "input_text",
+    text: text(entry.blocks) + (idx < entries.length - 1 ? "\n\n" : ""),
+    ...(entry.breakpoint ? { prompt_cache_breakpoint: EXPLICIT } : {}),
+  }));
+}
+
+/** Pictures after the text, never cached (ADR 30, Proposed). */
+function pictures(images: ModelRequest["images"]): { readonly type: "input_image"; readonly image_url: string }[] {
+  return (images ?? []).map((i) => ({ type: "input_image", image_url: `data:${i.mediaType};base64,${i.data}` }));
+}
+
 interface OpenAIResponse {
   model?: string;
   status?: string;
   incomplete_details?: { reason?: string } | null;
-  output?: {
-    type: string;
-    summary?: { type: string; text?: string }[];
-    content?: { type: string; text?: string; refusal?: string }[];
-  }[];
+  output?: OpenAIItem[];
   usage?: {
     input_tokens?: number;
     /** Both are part of `input_tokens`. */
@@ -61,6 +138,18 @@ interface OpenAIResponse {
     output_tokens_details?: { reasoning_tokens?: number };
   };
   error?: { message?: string; type?: string; code?: string } | null;
+}
+
+/** One output item. A tool session sends every item back exactly as it came, so unknown fields are kept. */
+interface OpenAIItem {
+  type: string;
+  summary?: { type: string; text?: string }[];
+  content?: { type: string; text?: string; refusal?: string }[];
+  /** On `function_call` items. */
+  call_id?: string;
+  name?: string;
+  arguments?: string;
+  [field: string]: unknown;
 }
 
 /** How much of a cut-off attempt's text goes back to the model on the retry. */
@@ -80,23 +169,46 @@ interface Attempt {
  * The OpenAI provider adapter, on the Responses API over REST (no SDK). Structured output goes
  * through `text.format` as a JSON schema, not strict: strict mode wants every property required,
  * and the speech form has optional fields; the runner's Zod check validates every answer anyway
- * (ADR 8). Caching is OpenAI's automatic prompt caching: the stable system text goes first, as
- * `instructions`. Reasoning summaries go to telemetry only (ADR 23). `max_output_tokens` covers
- * the model's own thinking and the answer together.
+ * (ADR 8). Caching on `complete()` is explicit (`prompt_cache_options: { mode: "explicit" }`): the
+ * system prompt goes first in a `developer` message (top-level `instructions` is billed uncached on
+ * GPT-6.2), and the log is split into fixed `CHUNK`-block parts from the start with breakpoints on
+ * the last two whole chunks and the last chunk (at most 4 breakpoints including the system prompt).
+ * Reasoning summaries go to telemetry only (ADR 23). `max_output_tokens` covers the model's own
+ * thinking and the answer together.
  *
  * A model that runs out of room before answering is retried once, here, at low effort, with the
- * tail of where it had got to and a plain request to fill in the form. Every HTTP attempt has a
- * time limit (ADR 25).
+ * tail of where it had got to and a plain request to fill in the form appended as an extra user
+ * part so the first attempt's cache stays intact. Every HTTP attempt has a time limit (ADR 25).
  */
-export function createOpenAIProvider(options: OpenAIProviderOptions): ModelProvider {
+export function createOpenAIProvider(options: OpenAIProviderOptions): ModelProvider & ToolSessionProvider {
   const maxRetries = options.maxRetries ?? 6;
   const timeoutMs = options.timeoutMs ?? 240_000;
 
-  async function attempt(call: ModelRequest, user: string, effort: string | undefined): Promise<Attempt> {
+  async function attempt(
+    call: ModelRequest,
+    userParts: readonly InputTextPart[],
+    effort: string | undefined,
+    retryNote?: string,
+  ): Promise<Attempt> {
+    const images = pictures(call.images);
+    const userContent = [
+      ...userParts,
+      ...(retryNote ? [{ type: "input_text" as const, text: retryNote }] : []),
+      ...images,
+    ];
     const body = JSON.stringify({
       model: call.model,
-      instructions: text(call.system),
-      input: user,
+      input: [
+        {
+          role: "developer",
+          content: [{ type: "input_text", text: text(call.system), prompt_cache_breakpoint: EXPLICIT }],
+        },
+        {
+          role: "user",
+          content: userContent,
+        },
+      ],
+      prompt_cache_options: EXPLICIT,
       max_output_tokens: call.maxOutputTokens,
       // OpenAI's effort levels match ours one for one.
       reasoning: { summary: "auto", ...(effort ? { effort } : {}) },
@@ -133,14 +245,14 @@ export function createOpenAIProvider(options: OpenAIProviderOptions): ModelProvi
     async complete(call: ModelRequest): Promise<ModelReply> {
       if (!PRICES[call.model]) throw new ModelCallError(`no price for ${call.model} in the OpenAI adapter`, { fatal: true });
       const started = performance.now();
-      const user = text(call.user);
-      const attempts = [await attempt(call, user, call.effort)];
+      const userParts = userTextParts(call.user);
+      const attempts = [await attempt(call, userParts, call.effort)];
       const first = attempts[0]!;
       if (first.stopReason === "max_tokens") {
         const tail = first.thinking.slice(-TAIL_CHARS);
-        const retry = `${user}\n\n${RAN_OUT}${tail ? `\n\nWhere you had got to before you ran out of room:\n\n${tail}` : ""}`;
+        const retryNote = `\n\n${RAN_OUT}${tail ? `\n\nWhere you had got to before you ran out of room:\n\n${tail}` : ""}`;
         try {
-          attempts.push(await attempt(call, retry, "low"));
+          attempts.push(await attempt(call, userParts, "low", retryNote));
         } catch (err) {
           // The first attempt was billed: keep its cost on the error, so the spend cap counts it.
           if (!(err instanceof ModelCallError)) throw err;
@@ -167,7 +279,93 @@ export function createOpenAIProvider(options: OpenAIProviderOptions): ModelProvi
         latencyMs: Math.round(performance.now() - started),
       };
     },
+
+    /**
+     * A native tool session for memory sessions (ADR 26), on the Responses API with `store: false`.
+     * Every turn sends the whole session: each output item goes back exactly as returned, ids and
+     * encrypted reasoning included, which is how OpenAI keeps the model's reasoning across turns
+     * without storing anything. Results go back as `function_call_output` items. Caching is
+     * automatic. A turn that runs out of room comes back as `max_tokens`, with no retry (ADR 26).
+     */
+    startToolSession(start: ToolSessionStart): ToolSession {
+      const tools = start.tools.map((t) => ({ type: "function", name: t.name, description: t.description, parameters: t.parameters }));
+      let input: OpenAIItem[] = [userMessage(start.firstMessage)];
+      let turns = 0;
+      return {
+        async next(next?: ToolSessionInput): Promise<ToolTurn> {
+          if (!PRICES[start.model]) throw new ModelCallError(`no price for ${start.model} in the OpenAI adapter`, { fatal: true });
+          if ((turns === 0) !== (next === undefined)) throw new Error("a tool session's first turn takes no input, and every later turn needs one");
+          // Committed only when the turn succeeds, so a failed turn can be sent again.
+          const sent = next ? [...input, ...inputItems(next)] : input;
+          const started = performance.now();
+          const body = JSON.stringify({
+            model: start.model,
+            instructions: start.system,
+            input: sent,
+            tools,
+            max_output_tokens: start.maxOutputTokens,
+            reasoning: { summary: "auto", ...(start.effort ? { effort: start.effort } : {}) },
+            store: false,
+            include: ["reasoning.encrypted_content"],
+          });
+          const json = await post(body, options.apiKey, maxRetries, timeoutMs, start.signal);
+          const items = json.output ?? [];
+          input = [...sent, ...items];
+          turns++;
+          const cached = json.usage?.input_tokens_details?.cached_tokens ?? 0;
+          const written = json.usage?.input_tokens_details?.cache_write_tokens ?? 0;
+          const usage: ModelUsage = {
+            input: (json.usage?.input_tokens ?? 0) - cached - written,
+            output: json.usage?.output_tokens ?? 0,
+            cacheRead: cached,
+            cacheWrite: written,
+            thinking: json.usage?.output_tokens_details?.reasoning_tokens ?? 0,
+          };
+          const calls = items.filter((i) => i.type === "function_call").map((i) => ({ id: i.call_id ?? "", name: i.name ?? "", args: parseArguments(i.arguments) }));
+          const content = items.filter((i) => i.type === "message").flatMap((i) => i.content ?? []);
+          const thinking = items
+            .filter((i) => i.type === "reasoning")
+            .flatMap((i) => i.summary ?? [])
+            .map((t) => t.text ?? "")
+            .join("\n\n")
+            .trim();
+          const stop = stopReason(json, content.some((c) => c.type === "refusal"));
+          return {
+            model: json.model ?? start.model,
+            calls,
+            text: content.filter((c) => c.type === "output_text").map((c) => c.text ?? "").join(""),
+            ...(thinking ? { thinkingSummary: thinking } : {}),
+            stopReason: stop === "end_turn" && calls.length ? "tool_use" : stop,
+            usage,
+            costUsd: openaiCost(start.model, usage),
+            latencyMs: Math.round(performance.now() - started),
+          };
+        },
+      };
+    },
   };
+}
+
+const userMessage = (text: string): OpenAIItem => ({ type: "message", role: "user", content: [{ type: "input_text", text }] });
+
+/** A tool session's input as Responses API items: the last turn's results, or a plain user message. */
+function inputItems(input: ToolSessionInput): OpenAIItem[] {
+  if (input.kind === "message") return [userMessage(input.text)];
+  return input.results.map((r) => ({ type: "function_call_output", call_id: r.callId, output: r.output }));
+}
+
+/**
+ * A call's arguments arrive as a JSON string. Arguments that aren't a JSON object are kept whole
+ * under `_raw`, so the call fails its tool's schema check and telemetry shows what was sent.
+ */
+function parseArguments(args: string | undefined): Record<string, unknown> {
+  try {
+    const parsed: unknown = JSON.parse(args ?? "{}");
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) return parsed as Record<string, unknown>;
+  } catch {
+    // Kept raw below.
+  }
+  return { _raw: args ?? "" };
 }
 
 /** The port's stop reasons use Anthropic's words ("end_turn" is a finished answer). */

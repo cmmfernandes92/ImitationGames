@@ -64,12 +64,14 @@ const MODEL_NAMES: Readonly<Record<string, string>> = {
   "gemini-4-hydrogen": "Gemini Hydrogen",
   "gemini-3.8-flash": "Gemini Flash",
   "gemini-3.5-flash-lite": "Gemini Flash Lite",
+  "gpt-6.3-astra": "GPT Astra",
   "gpt-6.2-astra": "GPT Astra",
   "gpt-6.2-sol": "GPT Sol",
   "gpt-6.1-terra": "GPT Terra",
   "gpt-6-luna": "GPT Luna",
   "deepseek-v4-pro": "DeepSeek Pro",
   "deepseek-flash": "DeepSeek Flash",
+  "kimi-k3.1-pro": "Kimi Pro",
 };
 
 /** Fields that hold words people read; ids and other fields are never touched. */

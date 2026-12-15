@@ -45,4 +45,15 @@ export type FloorEvent =
       /** Empty for policies without bids. */
       readonly breakdown: readonly BidBreakdown[];
       readonly tieBreak: boolean;
+    }
+  /**
+   * The floor policy changed (ADR 12): the host switched it, or the module's rules did (for example once
+   * everyone has spoken in turn). It takes effect at the next floor decision.
+   */
+  | {
+      readonly type: "floor_policy_changed";
+      readonly conversationId: string;
+      readonly from: FloorPolicyName;
+      readonly to: FloorPolicyName;
+      readonly by: "host" | "rules";
     };

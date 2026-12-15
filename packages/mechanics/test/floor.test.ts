@@ -1,6 +1,6 @@
 import { createRng } from "@ig/core/domain";
 import { describe, expect, it } from "vitest";
-import { decideBidFloor, nextInTurn, type PriorityModifier } from "../src/index.ts";
+import { decideBidFloor, inTurnOnce, nextInTurn, type PriorityModifier } from "../src/index.ts";
 
 const noTalk = { utterances: [] };
 
@@ -84,5 +84,11 @@ describe("round-robin floor policy", () => {
   it("cycles through the order", () => {
     expect([0, 1, 2, 3, 4].map((t) => nextInTurn(["a", "b"], t))).toEqual(["a", "b", "a", "b", "a"]);
     expect(() => nextInTurn([], 0)).toThrow();
+  });
+
+  it("in turn: each seat once, in the order, then nobody", () => {
+    expect(inTurnOnce(["b", "a", "c"], new Set())).toBe("b");
+    expect(inTurnOnce(["b", "a", "c"], new Set(["b"]))).toBe("a");
+    expect(inTurnOnce(["b", "a", "c"], new Set(["b", "a", "c"]))).toBeNull();
   });
 });

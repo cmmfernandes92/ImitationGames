@@ -4,7 +4,7 @@ import type { Ending } from "./ending.ts";
 import type { DomainEvent, Emission, EventEnvelope, EventPosition } from "./envelope.ts";
 import type { FloorEvent, FloorRule } from "./floor.ts";
 import type { SeatId } from "./ids.ts";
-import type { Action, RequestSpec } from "./request.ts";
+import type { Action, HostSpec, RequestSpec } from "./request.ts";
 import type { Rng } from "./rng.ts";
 import type { Seat } from "./seat.ts";
 
@@ -27,6 +27,13 @@ export interface PhaseContext<S, E extends DomainEvent, Cfg> {
   reasoning(action: Action<unknown>, text: string | undefined): void;
   /** Append an action's aside, visible to the spectator only (ADR 8). Empty text is skipped. */
   aside(action: Action<unknown>, text: string): void;
+  /**
+   * Ask the host what comes next (ADR 28). Only while no seat is being asked; throws if the episode has no
+   * host. Resolves with the host's answer, already valid for the spec's schema.
+   */
+  host<A>(spec: HostSpec<A>): Promise<A>;
+  /** A command the host sent unprompted since the last call (close, switch the floor policy), taken once; undefined if none. */
+  hostCommand(): unknown;
 }
 
 export type Phase<S, E extends DomainEvent, Cfg> = (ctx: PhaseContext<S, E, Cfg>) => Promise<void>;

@@ -80,6 +80,21 @@ describe.each(stores)("%s event store contract", (_name, create) => {
     expect(() => store.createEpisode(episode("e1"))).toThrow();
   });
 
+  it("keeps a linked episode's match, and gives it its match's canon flag and lock (ADR 11, ADR 28)", () => {
+    const store = create();
+    store.createEpisode(episode("match"));
+    store.createEpisode({ ...episode("after"), linkedTo: "match", canon: true });
+    expect(store.getEpisode("after")?.linkedTo).toBe("match");
+    expect(store.getEpisode("after")?.canon).toBeUndefined(); // its own flag is ignored: the match isn't canon
+    store.setCanon("match", true);
+    expect(store.getEpisode("after")?.canon).toBe(true);
+    expect(store.listEpisodes().find((e) => e.episodeId === "after")?.canon).toBe(true);
+    expect(() => store.setCanon("after", false)).toThrow(/follows the canon flag of its match match/);
+    expect(store.lockCanon("after", "session-1")).toBe(true);
+    expect(store.getEpisode("match")?.canonLockedBy).toBe("session-1");
+    expect(store.getEpisode("after")?.canonLockedBy).toBe("session-1");
+  });
+
   it("stores a whole match that folds back to the same state", async () => {
     const store = create();
     const result = await runEpisode({

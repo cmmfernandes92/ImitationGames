@@ -56,9 +56,11 @@ describe("projections (ADR 5)", () => {
   });
 
   it("MatchLog writes every event, falling back to the core's wording", () => {
-    const lines = matchLog(log, (e) => (e.event.type === "public" ? "custom line" : undefined));
+    const withDirection = [...log, env("direction_given", onlySeats(["a"], { spectator: true }), { seat: "a", text: "Stay calm." })];
+    const lines = matchLog(withDirection, (e) => (e.event.type === "public" ? "custom line" : undefined));
     expect(lines[0]).toBe("  custom line");
     expect(lines.some((l) => l.includes("(a thinks) secret plan"))).toBe(true);
     expect(lines.some((l) => l.includes("(a, to the audience) to the audience"))).toBe(true);
+    expect(lines.some((l) => l.includes('(a\'s puppetmaster) "Stay calm."'))).toBe(true);
   });
 });

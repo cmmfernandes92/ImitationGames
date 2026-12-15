@@ -28,6 +28,35 @@ export function spectatorView(events: readonly EventEnvelope[]): EventEnvelope[]
   return project(events, { kind: "spectator" });
 }
 
+/**
+ * MatchRecord (ADR 15, ADR 27): one contestant's record of an ended episode. Everything its seat could see
+ * during play, plus every event that opens after the episode; never private reasoning. Grouped by round.
+ * `describe` is the module's seat-relative wording; it must never call another seat "you".
+ */
+export function matchRecord(
+  events: readonly EventEnvelope[],
+  seat: SeatId,
+  describe: (envelope: EventEnvelope, self: SeatId, names: SeatNames, context: { readonly afterEpisode: true }) => string | undefined,
+): { readonly round: number; readonly lines: readonly string[] }[] {
+  const names = seatNames(events);
+  const rounds = new Map<number, string[]>();
+  for (const envelope of events) {
+    if (envelope.event.type === "reasoning") continue;
+    if (!isOpenAfterEpisodeTo(envelope, seat)) continue;
+    const text = describe(envelope, seat, names, { afterEpisode: true });
+    if (text === undefined) continue;
+    const lines = rounds.get(envelope.at.round) ?? [];
+    lines.push(text);
+    rounds.set(envelope.at.round, lines);
+  }
+  return [...rounds].sort(([a], [b]) => a - b).map(([round, lines]) => ({ round, lines }));
+}
+
+/** Whether a seat may see an event once its episode has ended: what it saw during play, or what opens after (ADR 27). */
+export function isOpenAfterEpisodeTo(envelope: EventEnvelope, seat: SeatId): boolean {
+  return seatCanSee(envelope.audience, seat) || envelope.audience.opensAfterEpisode === true;
+}
+
 export interface SeatNames {
   name(seat: SeatId): string;
 }
@@ -74,6 +103,8 @@ function describeCoreEvent(envelope: EventEnvelope, names: SeatNames): string | 
       return `(${names.name(event.seat)} thinks) ${event.text}`;
     case "aside":
       return `(${names.name(event.seat)}, to the audience) ${event.text}`;
+    case "direction_given":
+      return `(${names.name(event.seat)}'s puppetmaster) "${event.text}"`;
     case "bid_placed":
       return `${names.name(event.seat)} bids ${event.bid}: ${event.reason}`;
     case "floor_granted":

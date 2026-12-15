@@ -11,12 +11,18 @@
     "./gemini-provider": "./src/gemini-provider.ts",
     "./openai-provider": "./src/openai-provider.ts",
     "./deepseek-provider": "./src/deepseek-provider.ts",
-    "./sqlite-telemetry": "./src/sqlite-telemetry.ts"
+    "./kimi-provider": "./src/kimi-provider.ts",
+    "./sqlite-telemetry": "./src/sqlite-telemetry.ts",
+    "./sqlite-memory-store": "./src/sqlite-memory-store.ts",
+    "./providers": "./src/providers.ts",
+    "./host-channel": "./src/host-channel.ts",
+    "./elevenlabs-voices": "./src/elevenlabs-voices.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.8.0",
     "@ig/core": "*",
     "better-sqlite3": "^13.0.3",
-    "ws": "^8.22.0"
+    "ws": "^8.22.0",
+    "@ig/memory": "*"
   }
 }

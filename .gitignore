@@ -2,11 +2,19 @@
 /CLAUDE.md
 /imageref/
 /references/
-/.carlos/
 .DS_Store
 /docs/workspace.json
 /docs/.structurizr/
-/node_modules/
+node_modules/
 /data/
 /packages/client/dist/
+/packages/client/.baked/
 /.env
+# Screen harness (ADR 30): runs, built helpers and pages, and the host console's secret stay out of git
+/apps/screen-harness/runs/
+/apps/screen-harness/bin/
+/apps/screen-harness/dark-token.txt
+/apps/screen-harness/obs/
+/apps/screen-harness/node_modules/
+/apps/screen-harness/orb/dist/
+/apps/screen-harness/orb/stills/

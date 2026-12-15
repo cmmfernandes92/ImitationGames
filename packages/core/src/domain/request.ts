@@ -19,6 +19,11 @@ export interface CapPosition {
 export interface RequestSpec<A> {
   readonly kind: string;
   readonly schema: Schema<A>;
+  /**
+   * Checks the repair attempt instead of `schema`, when a module would rather mend that answer than replace it
+   * with the fallback (for example cut a text that is still too long). Absent: `schema` checks both attempts.
+   */
+  readonly repairSchema?: Schema<A>;
   /** Choices, such as target seats. The runner shuffles them per seat and per request. */
   readonly options?: readonly string[];
   readonly cap?: CapPosition;
@@ -44,4 +49,23 @@ export interface Action<A> {
   readonly form: A;
   /** True when the form is the request's fallback, not the agent's. */
   readonly fallback: boolean;
+}
+
+/**
+ * What a phase asks the host of a social episode (ADR 28). The host is a person: there is no repair and no
+ * fallback; the host adapter checks the answer with the schema and asks again until it is valid.
+ */
+export interface HostSpec<A> {
+  readonly kind: string;
+  readonly schema: Schema<A>;
+  /** Choices the host may pick from, such as the seats it may give the floor to. Never shuffled. */
+  readonly options?: readonly string[];
+}
+
+/** A host request as the host channel sees it. Ids are numbered apart from seat requests (`<episode>:h<n>`). */
+export interface HostRequest<A = unknown> {
+  readonly requestId: RequestId;
+  readonly kind: string;
+  readonly schema: Schema<A>;
+  readonly options: readonly string[];
 }

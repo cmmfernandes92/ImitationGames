@@ -1,5 +1,5 @@
 /**
- * Line input for the terminal player and the director. Lines are queued as they arrive, so input
+ * Line input for the terminal player and the puppetmaster. Lines are queued as they arrive, so input
  * typed (or piped) ahead of a question isn't lost, and closing the input rejects every question.
  */
 import { createInterface } from "node:readline";

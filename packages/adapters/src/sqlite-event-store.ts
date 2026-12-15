@@ -1,7 +1,7 @@
 import Database from "better-sqlite3";
 import type { Audience, Ending, EventEnvelope } from "@ig/core/domain";
-import type { EpisodeRecord, EventStore, NewEpisode } from "@ig/core/ports";
-import { assertAppendable } from "./event-store-rules.ts";
+import type { EpisodeRecord, EpisodeSetup, EventStore, NewEpisode } from "@ig/core/ports";
+import { assertAppendable, assertCanonSettable, withMatchCanon } from "./event-store-rules.ts";
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS episodes (
@@ -41,6 +41,10 @@ interface EpisodeRow {
   ending_json: string | null;
   created_at: string;
   ended_at: string | null;
+  canon: number;
+  canon_locked_by: string | null;
+  setup_json: string | null;
+  linked_to: string | null;
 }
 
 interface EventRow {
@@ -60,11 +64,21 @@ export function createSqliteEventStore(filename: string): EventStore & { close()
   db.pragma("journal_mode = WAL");
   db.pragma("foreign_keys = ON");
   db.exec(SCHEMA);
+  // Columns added for memory (5 Dec 2026, ADR 11); older databases get them with every episode not canon.
+  const columns = new Set(db.prepare<[], { name: string }>("PRAGMA table_info(episodes)").all().map((c) => c.name));
+  if (!columns.has("canon")) db.exec("ALTER TABLE episodes ADD COLUMN canon INTEGER NOT NULL DEFAULT 0");
+  if (!columns.has("canon_locked_by")) db.exec("ALTER TABLE episodes ADD COLUMN canon_locked_by TEXT");
+  if (!columns.has("setup_json")) db.exec("ALTER TABLE episodes ADD COLUMN setup_json TEXT");
+  // Added for linked episodes (ADR 28): the match an aftermath belongs to.
+  if (!columns.has("linked_to")) db.exec("ALTER TABLE episodes ADD COLUMN linked_to TEXT");
+  db.exec("CREATE INDEX IF NOT EXISTS episodes_linked_to ON episodes (linked_to)");
 
   const insertEpisode = db.prepare(
-    `INSERT INTO episodes (episode_id, module_id, ruleset_version, seed, config_json, seats_json, status, created_at)
-     VALUES (@episode_id, @module_id, @ruleset_version, @seed, @config_json, @seats_json, 'running', @created_at)`,
+    `INSERT INTO episodes (episode_id, module_id, ruleset_version, seed, config_json, seats_json, status, created_at, canon, setup_json, linked_to)
+     VALUES (@episode_id, @module_id, @ruleset_version, @seed, @config_json, @seats_json, 'running', @created_at, @canon, @setup_json, @linked_to)`,
   );
+  const updateCanon = db.prepare("UPDATE episodes SET canon = @canon WHERE episode_id = @episode_id AND canon_locked_by IS NULL");
+  const lock = db.prepare("UPDATE episodes SET canon_locked_by = COALESCE(canon_locked_by, @session) WHERE episode_id = @episode_id AND canon = 1");
   const selectEpisode = db.prepare<[string], EpisodeRow>("SELECT * FROM episodes WHERE episode_id = ?");
   const selectEpisodes = db.prepare<[], EpisodeRow>("SELECT * FROM episodes ORDER BY created_at, episode_id");
   const countEvents = db.prepare<[string], { n: number }>("SELECT COUNT(*) AS n FROM events WHERE episode_id = ?");
@@ -77,10 +91,17 @@ export function createSqliteEventStore(filename: string): EventStore & { close()
     "UPDATE episodes SET status = 'ended', ending_json = @ending_json, ended_at = @ended_at WHERE episode_id = @episode_id",
   );
 
+  /** An episode as readers see it: a linked one with its match's canon flag. */
+  const read = (row: EpisodeRow): EpisodeRecord => {
+    if (!row.linked_to) return toEpisode(row);
+    const match = selectEpisode.get(row.linked_to);
+    return withMatchCanon(toEpisode(row), match ? toEpisode(match) : undefined);
+  };
+
   const append = db.transaction((envelope: EventEnvelope) => {
     const episode = selectEpisode.get(envelope.episodeId);
     const length = countEvents.get(envelope.episodeId)?.n ?? 0;
-    assertAppendable(episode ? toEpisode(episode) : undefined, length, envelope);
+    assertAppendable(episode ? read(episode) : undefined, length, envelope);
     insertEvent.run({
       episode_id: envelope.episodeId,
       seq: envelope.seq,
@@ -103,8 +124,21 @@ export function createSqliteEventStore(filename: string): EventStore & { close()
         config_json: JSON.stringify(episode.config),
         seats_json: JSON.stringify(episode.seats),
         created_at: episode.createdAt,
+        // A linked episode holds no canon flag of its own (ADR 11).
+        canon: episode.canon && !episode.linkedTo ? 1 : 0,
+        setup_json: episode.setup ? JSON.stringify(episode.setup) : null,
+        linked_to: episode.linkedTo ?? null,
       });
     },
+    setCanon(episodeId, canon) {
+      const row = selectEpisode.get(episodeId);
+      if (!row) throw new Error(`unknown episode ${episodeId}`);
+      assertCanonSettable(toEpisode(row));
+      if (row.canon_locked_by) throw new Error(`episode ${episodeId}: canon is locked by memory session ${row.canon_locked_by}`);
+      updateCanon.run({ episode_id: episodeId, canon: canon ? 1 : 0 });
+    },
+    // Reading a linked episode locks its match, whose flag it follows (ADR 11).
+    lockCanon: (episodeId, sessionId) => lock.run({ episode_id: selectEpisode.get(episodeId)?.linked_to ?? episodeId, session: sessionId }).changes > 0,
     append: (envelope) => append(envelope),
     finishEpisode(episodeId, ending: Ending, endedAt) {
       const result = finish.run({ episode_id: episodeId, ending_json: JSON.stringify(ending), ended_at: endedAt });
@@ -112,9 +146,9 @@ export function createSqliteEventStore(filename: string): EventStore & { close()
     },
     getEpisode(episodeId) {
       const row = selectEpisode.get(episodeId);
-      return row ? toEpisode(row) : undefined;
+      return row ? read(row) : undefined;
     },
-    listEpisodes: () => selectEpisodes.all().map(toEpisode),
+    listEpisodes: () => selectEpisodes.all().map(read),
     readEvents: (episodeId) => selectEvents.all(episodeId).map(toEnvelope),
     close: () => db.close(),
   };
@@ -132,6 +166,10 @@ function toEpisode(row: EpisodeRow): EpisodeRecord {
     createdAt: row.created_at,
     ...(row.ending_json ? { ending: JSON.parse(row.ending_json) as Ending } : {}),
     ...(row.ended_at ? { endedAt: row.ended_at } : {}),
+    ...(row.canon ? { canon: true } : {}),
+    ...(row.canon_locked_by ? { canonLockedBy: row.canon_locked_by } : {}),
+    ...(row.setup_json ? { setup: JSON.parse(row.setup_json) as EpisodeSetup } : {}),
+    ...(row.linked_to ? { linkedTo: row.linked_to } : {}),
   };
 }
 

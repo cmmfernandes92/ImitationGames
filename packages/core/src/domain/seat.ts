@@ -24,4 +24,8 @@ export interface Seat {
   readonly agentKind: AgentKind;
   /** Snapshotted at episode start for AI seats (ADR 17). */
   readonly binding?: ModelBinding;
+  /** The revision of the contestant's notebook whose mind was loaded, for AI seats with a notebook (ADR 17). */
+  readonly notebookRevision?: number;
+  /** Person id of the human puppetmaster guiding this seat, when it is a guided seat (ADR 33). */
+  readonly puppetmaster?: ContestantId;
 }

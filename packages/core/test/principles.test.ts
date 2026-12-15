@@ -20,12 +20,12 @@ function offending(file: string, pattern: RegExp) {
 
 const rel = (file: string) => file.slice(repo.length + 1);
 const modules = readdirSync(join(repo, "packages/modules")).map((m) => join(repo, "packages/modules", m, "src"));
-const engine = ["packages/core/src", "packages/mechanics/src"].map((p) => join(repo, p)).flatMap(files);
+const engine = ["packages/core/src", "packages/mechanics/src", "packages/memory/src"].map((p) => join(repo, p)).flatMap(files);
 const inner = [...engine, ...modules.flatMap(files)];
 
 describe("principle 1: the core knows no game and no winner", () => {
   // Not even in comments.
-  const GAME_WORDS = /\b(werewolf|werewolves|wolf|wolves|seer|villagers?|village|traitors?|doctor|win|wins|winner|winners|winning|lose|loser)\b/i;
+  const GAME_WORDS = /\b(werewolf|werewolves|wolf|wolves|seer|villagers?|village|traitors?|doctor|tributes?|cornucopia|muttations?|gamemaker|win|wins|winner|winners|winning|lose|loser)\b/i;
 
   it("scans the engine and mechanics sources", () => {
     expect(engine.length).toBeGreaterThan(5);
@@ -41,7 +41,7 @@ describe("principle 1, extended to the client: the shared client code knows no g
   const clientSrc = join(repo, "packages/client/src");
   const shared = files(clientSrc).filter((f) => !/\/modules\/[^/]+\//.test(f) && !f.endsWith("/modules/registry.ts"));
   // No winners here either, but "win" is left out of this scan: the browser's own names (window) are not the game's.
-  const GAME_WORDS = /\b(werewolf|werewolves|wolf|wolves|seer|villagers?|village|traitors?|doctor|jester)\b/i;
+  const GAME_WORDS = /\b(werewolf|werewolves|wolf|wolves|seer|villagers?|village|traitors?|doctor|jester|tributes?|cornucopia|muttations?|gamemaker)\b/i;
 
   it("scans the shared client sources", () => {
     expect(shared.length).toBeGreaterThan(8);

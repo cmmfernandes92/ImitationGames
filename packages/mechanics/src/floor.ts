@@ -54,3 +54,11 @@ export function nextInTurn(order: readonly SeatId[], turn: number): SeatId {
   if (order.length === 0) throw new Error("round-robin needs at least one seat");
   return order[turn % order.length] as SeatId;
 }
+
+/**
+ * Round-robin run once ("in turn", ADR 28): the first seat in the order that hasn't spoken yet, or null when
+ * everyone has.
+ */
+export function inTurnOnce(order: readonly SeatId[], spoken: ReadonlySet<SeatId>): SeatId | null {
+  return order.find((seat) => !spoken.has(seat)) ?? null;
+}

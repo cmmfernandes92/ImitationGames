@@ -26,7 +26,7 @@ describe("txt match log", () => {
     const path = writeMatchLog(join(dir, "logs"), result.events, describeWerewolfEvent);
     expect(path).toBe(join(dir, "logs", "log-test.txt"));
     const text = readFileSync(path, "utf8");
-    expect(text).toMatch(/^Episode log-test: werewolf werewolf-v1, seed log/);
+    expect(text).toMatch(/^Episode log-test: werewolf werewolf-v3, seed log/);
     expect(text).toContain("== Round 1 · night");
     expect(text).toMatch(/== The (village|wolves) win: /);
     expect(text).not.toContain("undefined");

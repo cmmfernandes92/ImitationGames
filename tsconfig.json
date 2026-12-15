@@ -19,5 +19,5 @@
     "skipLibCheck": true,
     "isolatedModules": true
   },
-  "include": ["packages/*/src", "packages/*/test", "packages/modules/*/src", "packages/modules/*/test", "packages/*/vite.config.ts", "apps/*/src", "apps/*/test", "vitest.config.ts"]
+  "include": ["packages/*/src", "packages/*/test", "packages/modules/*/src", "packages/modules/*/test", "packages/*/vite.config.ts", "packages/client/build", "apps/*/src", "apps/*/test", "vitest.config.ts"]
 }

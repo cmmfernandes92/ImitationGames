@@ -103,7 +103,9 @@ describe("OpenAI adapter", () => {
     const reply = await createOpenAIProvider({ apiKey: "k" }).complete(request("gpt-6.2-sol"));
     expect(reply.stopReason).toBe("end_turn");
     expect((bodies[1] as { reasoning: { effort: string } }).reasoning.effort).toBe("low");
-    expect((bodies[1] as { input: string }).input).toContain(RAN_OUT);
+    const retryUser = (bodies[1] as { input: { role: string; content: { text?: string }[] }[] }).input[1]!;
+    expect(retryUser.role).toBe("user");
+    expect(retryUser.content.map((p) => p.text ?? "").join("")).toContain(RAN_OUT);
   });
 });
 

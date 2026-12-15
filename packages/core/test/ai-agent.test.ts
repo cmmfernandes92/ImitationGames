@@ -32,7 +32,10 @@ const reply = (extra: Partial<ModelReply> = {}): ModelReply => ({
   ...extra,
 });
 
-function setup(complete: (call: ModelRequest) => Promise<ModelReply>) {
+function setup(
+  complete: (call: ModelRequest) => Promise<ModelReply>,
+  extra: Partial<Parameters<typeof createAIAgent>[0]> = {},
+) {
   const calls: ModelCallTelemetry[] = [];
   const sent: ModelRequest[] = [];
   const fatal: Error[] = [];
@@ -53,6 +56,7 @@ function setup(complete: (call: ModelRequest) => Promise<ModelReply>) {
     maxOutputTokens: 100,
     telemetry,
     onFatal: (e) => fatal.push(e),
+    ...extra,
   });
   return { agent, calls, sent, fatal };
 }
@@ -62,6 +66,15 @@ describe("AI agent", () => {
     const { agent, sent } = setup(async () => reply());
     expect(await agent.act(view, request())).toEqual({ n: 2 });
     expect(sent[0]).toMatchObject({ model: "m-0", maxOutputTokens: 100, output: { name: "answer", schema: { type: "object", required: ["say"] } } });
+  });
+
+  it("passes a cache lifetime on only when the episode sets one", async () => {
+    const plain = setup(async () => reply());
+    await plain.agent.act(view, request());
+    expect(plain.sent[0]).not.toHaveProperty("cacheLifetime");
+    const long = setup(async () => reply(), { cacheLifetime: "long" });
+    await long.agent.act(view, request());
+    expect(long.sent[0]?.cacheLifetime).toBe("long");
   });
 
   it("keeps the model's thinking in telemetry only, never in the answer (ADR 23)", async () => {
@@ -74,6 +87,18 @@ describe("AI agent", () => {
     const { agent, calls } = setup(async () => reply({ text: "not json" }));
     await expect(agent.act(view, request())).rejects.toThrow(/not valid JSON/);
     expect(calls[0]!.error).toMatch(/not valid JSON/);
+  });
+
+  it("takes bare words as the answer only when the kit says how", async () => {
+    const speaking: PromptKit = { ...kit, plainAnswer: (kind, words) => (kind === "say" ? { words } : undefined) };
+    const says = async (text: string) => setup(async () => reply({ text }), { kit: speaking }).agent.act(view, request());
+    expect(await says("Sol, you were right.\n\nThank you.")).toEqual({ words: "Sol, you were right.\n\nThank you." });
+    expect(await says('"Quoted as a whole."')).toEqual({ words: "Quoted as a whole." });
+    expect(await says('"Two lines,\n\nand an \\"escaped\\" word."')).toEqual({ words: 'Two lines,\n\nand an "escaped" word.' });
+    expect(await says('"Trust me," she said. "Always."')).toEqual({ words: '"Trust me," she said. "Always."' });
+    for (const broken of ['{"say": {"n": 2}', "```json\n2\n```", 'Here it is: {"say":{"n":2}}', '{"say":null}', "[1]", "  "]) {
+      await expect(says(broken), broken).rejects.toThrow(/not valid JSON|field empty/);
+    }
   });
 
   it("throws when the model did not end its turn", async () => {
@@ -124,5 +149,60 @@ describe("AI agent", () => {
     await expect(agent.act(view, request())).rejects.toThrow("overloaded");
     expect(fatal).toEqual([]);
     expect(calls).toHaveLength(1);
+  });
+
+  describe("one-shot pictures (takePicture)", () => {
+    const sample = { mediaType: "image/jpeg" as const, data: "QUFBQQ==" };
+
+    it("sends the picture and note on the first call and its repair, not on the next request, and keeps image bytes out of telemetry", async () => {
+      let pending: { image?: typeof sample; note: string } | undefined = { image: sample, note: "[The Dark showed a picture.]" };
+      let takeCalls = 0;
+      const { agent, sent, calls } = setup(async () => reply(), {
+        takePicture: () => {
+          takeCalls += 1;
+          const out = pending;
+          pending = undefined;
+          return out;
+        },
+      });
+
+      // Attempt 1 of r1: takes the picture once and sends image + note.
+      await agent.act(view, request({ requestId: "r1" }));
+      // Attempt 2 (repair) of r1: reuses the same picture and note without taking again.
+      await agent.act(view, request({ requestId: "r1", repair: "try again" }));
+      // Next request r2: calls takePicture again, gets nothing, sends no image and no note.
+      await agent.act(view, request({ requestId: "r2" }));
+
+      expect(takeCalls).toBe(2);
+      expect(sent[0]!.images).toEqual([sample]);
+      expect(sent[0]!.user.at(-1)).toEqual({ text: "[The Dark showed a picture.]" });
+      expect(sent[1]!.images).toEqual([sample]);
+      expect(sent[1]!.user.at(-1)).toEqual({ text: "[The Dark showed a picture.]" });
+      expect(sent[2]!.images).toBeUndefined();
+      expect(sent[2]!.user.some((b) => b.text.includes("The Dark showed a picture"))).toBe(false);
+
+      // Telemetry includes the note on r1, never the base64 image data.
+      expect(calls[0]!.prompt).toContain("[The Dark showed a picture.]");
+      expect(calls[0]!.prompt).not.toContain(sample.data);
+      expect(calls[1]!.prompt).toContain("[The Dark showed a picture.]");
+      expect(calls[2]!.prompt).not.toContain("[The Dark showed a picture.]");
+    });
+
+    it("adds only the note and no images field when takePicture returns a blind note without an image", async () => {
+      let once = true;
+      const { agent, sent, calls } = setup(async () => reply(), {
+        takePicture: () => (once ? ((once = false), { note: "[You can't see pictures.]" }) : undefined),
+      });
+      await agent.act(view, request({ requestId: "r1" }));
+      expect("images" in sent[0]!).toBe(false);
+      expect(sent[0]!.user.at(-1)).toEqual({ text: "[You can't see pictures.]" });
+      expect(calls[0]!.prompt).toContain("[You can't see pictures.]");
+    });
+
+    it("leaves the request unchanged when takePicture is absent", async () => {
+      const { agent, sent } = setup(async () => reply());
+      await agent.act(view, request());
+      expect("images" in sent[0]!).toBe(false);
+    });
   });
 });

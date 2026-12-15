@@ -19,6 +19,8 @@ export function arrayStore(): EventStore & { events: EventEnvelope[] } {
     getEpisode: () => episode,
     listEpisodes: () => (episode ? [episode] : []),
     readEvents: () => events,
+    setCanon() {},
+    lockCanon: () => true,
   };
 }
 

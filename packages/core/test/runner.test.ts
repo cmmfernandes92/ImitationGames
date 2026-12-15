@@ -104,6 +104,18 @@ describe("episode runner", () => {
     expect(telemetry.entries[0]).toMatchObject({ attempts: 2, validFirstTry: false, fallback: false });
   });
 
+  it("lets a module mend the repair attempt, never the first, and keeps why in telemetry", async () => {
+    const seen: (string | undefined)[] = [];
+    const over: ScriptStrategy = (_view, request) => {
+      seen.push(request.repair);
+      return { n: 9, reasoning: "", aside: "" };
+    };
+    const { result, telemetry } = await run({ target: 3, mendRepairs: true }, agents(over));
+    expect(seen).toEqual([undefined, "n must be 1, 2 or 3"]);
+    expect(telemetry.entries[0]).toMatchObject({ attempts: 2, fallback: false, errors: ["n must be 1, 2 or 3", "n must be 1, 2 or 3"] });
+    expect(result.events.find((e) => e.event.type === "said")?.event).toMatchObject({ n: 3 });
+  });
+
   it("treats an agent that throws like an invalid answer", async () => {
     const throwing: Agent = {
       act: async () => {

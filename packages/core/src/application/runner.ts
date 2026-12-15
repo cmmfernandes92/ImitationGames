@@ -1,6 +1,7 @@
 import {
   createRng,
   everyone,
+  onlySeats,
   privateTo,
   spectatorOnly,
   type Action,
@@ -11,14 +12,16 @@ import {
   type EpisodeId,
   type EventEnvelope,
   type EventPosition,
+  type HostSpec,
   type ModuleDefinition,
   type PhaseContext,
   type Request,
   type RequestSpec,
   type Seat,
   type SeatId,
+  type SeatView,
 } from "../domain/index.ts";
-import type { Agent, Clock, EventStore, Telemetry } from "../ports/index.ts";
+import type { Agent, Clock, EpisodeSetup, EventStore, Host, Telemetry } from "../ports/index.ts";
 import { seatView } from "./projections.ts";
 
 /** Default runner safety limit (ADR 9). A correct episode never reaches it. */
@@ -34,10 +37,24 @@ export interface RunEpisodeInput<S, E extends DomainEvent, Cfg, O> {
   readonly store: EventStore;
   readonly clock: Clock;
   readonly telemetry?: Telemetry;
+  /** Whether the episode counts for memory from the start (ADR 11); the caller runs the canon checks first. */
+  readonly canon?: boolean;
+  /** Setup facts a later canon check needs (a guided seat, a minds override). */
+  readonly setup?: EpisodeSetup;
+  /** The host of a social episode (ADR 28): the operator, through the host channel. Absent: phases can't ask a host. */
+  readonly host?: Host;
+  /** For a linked episode (an aftermath): the match it belongs to (ADR 28). */
+  readonly linkedTo?: EpisodeId;
   /** Rounds after which the episode is aborted as a bug. */
   readonly safetyLimit?: number;
   /** Called after each event is appended, for live consumers such as the transport. */
   readonly onEvent?: (envelope: EventEnvelope<EpisodeEvent<E>>) => void;
+  /**
+   * For guided seats (ADR 33): asked before a request to a seat that has a `puppetmaster`, given its
+   * current view and the request. Non-empty text is appended as a `direction_given` event (audience:
+   * that seat and the spectator, never opening) before the agent is called. Blank/undefined appends nothing.
+   */
+  readonly direction?: (seat: SeatId, view: SeatView, request: Request) => Promise<string | undefined>;
   /**
    * Aborts the episode from outside, for example when a spend cap is reached or a provider
    * rejects the API key. Checked before and after every request; the ending is `aborted`.
@@ -73,6 +90,7 @@ export async function runEpisode<S, E extends DomainEvent, Cfg, O>(
   const telemetry = input.telemetry;
 
   const seatIds = new Set(seats.map((s) => s.seatId));
+  const guidedSeatIds = new Set(seats.filter((s) => s.puppetmaster !== undefined).map((s) => s.seatId));
   if (seatIds.size !== seats.length) throw new Error("seat ids must be unique");
   for (const seat of seatIds) {
     if (!agents[seat]) throw new Error(`no agent for seat ${seat}`);
@@ -88,6 +106,7 @@ export async function runEpisode<S, E extends DomainEvent, Cfg, O>(
   let ending: Ending<O> | null = null;
   let error: unknown;
   let requestCount = 0;
+  let hostRequestCount = 0;
   /** Answers still being produced; awaited before the episode closes, so none outlives it. */
   const inflight = new Set<Promise<unknown>>();
 
@@ -98,6 +117,9 @@ export async function runEpisode<S, E extends DomainEvent, Cfg, O>(
     seed,
     config,
     seats,
+    ...(input.canon ? { canon: true } : {}),
+    ...(input.setup ? { setup: input.setup } : {}),
+    ...(input.linkedTo ? { linkedTo: input.linkedTo } : {}),
     createdAt: clock.now(),
   });
 
@@ -153,7 +175,29 @@ export async function runEpisode<S, E extends DomainEvent, Cfg, O>(
       ...(spec.cap ? { cap: spec.cap } : {}),
     };
     const agent = agents[seat] as Agent;
-    const view = seatView(log, seat);
+    let view = seatView(log, seat);
+    if (input.direction && guidedSeatIds.has(seat)) {
+      const asking = input.direction(seat, view, request);
+      const signal = input.signal;
+      let onAbort: (() => void) | undefined;
+      const rawDirection = signal
+        ? await Promise.race([
+            asking,
+            new Promise<never>((_, reject) => {
+              if (signal.aborted) reject(signal.reason);
+              onAbort = () => reject(signal.reason);
+              signal.addEventListener("abort", onAbort, { once: true });
+            }),
+          ]).finally(() => onAbort && signal.removeEventListener("abort", onAbort))
+        : await asking;
+      throwIfAborted();
+      if (ending) throw new EpisodeOver();
+      const text = rawDirection?.trim();
+      if (text) {
+        emit({ type: "direction_given", seat, text }, onlySeats([seat], { spectator: true }));
+        view = seatView(log, seat);
+      }
+    }
     const errors: string[] = [];
 
     // One answer, plus one repair attempt, then a recorded fallback (ADR 8).
@@ -173,8 +217,11 @@ export async function runEpisode<S, E extends DomainEvent, Cfg, O>(
       }
       throwIfAborted();
       if (ending) throw new EpisodeOver();
-      const parsed = spec.schema.safeParse(raw);
+      const strict = spec.schema.safeParse(raw);
+      const parsed = !strict.success && attempt === 2 && spec.repairSchema ? spec.repairSchema.safeParse(raw) : strict;
       if (parsed.success) {
+        // A mended answer keeps its own error, so telemetry can tell it from a clean repair.
+        if (!strict.success) errors.push(describeValidationError(strict.error));
         telemetry?.recordRequest({
           episodeId,
           requestId,
@@ -202,6 +249,40 @@ export async function runEpisode<S, E extends DomainEvent, Cfg, O>(
     return { seat, requestId, form: spec.fallback(options), fallback: true };
   }
 
+  /**
+   * Asks the host (ADR 28). Only while no seat is being asked. The host is a person: no repair, no fallback;
+   * the host channel checks the answer and asks again until it is valid, so an invalid one here is a bug.
+   */
+  async function host<A>(spec: HostSpec<A>): Promise<A> {
+    if (ending) throw new EpisodeOver();
+    throwIfAborted();
+    const hostPort = input.host;
+    if (!hostPort) throw new Error(`no host to ask for ${spec.kind}: this episode runs without one`);
+    if (inflight.size > 0) throw new Error(`the host is asked only while no seat is being asked (${inflight.size} answering)`);
+    const requestId = `${episodeId}:h${++hostRequestCount}`;
+    const asking = hostPort.decide(
+      { requestId, kind: spec.kind, schema: spec.schema, options: spec.options ?? [] },
+      input.signal ? { signal: input.signal } : {},
+    );
+    const signal = input.signal;
+    let onAbort: (() => void) | undefined;
+    const raw = signal
+      ? await Promise.race([
+          asking,
+          new Promise<never>((_, reject) => {
+            if (signal.aborted) reject(signal.reason);
+            onAbort = () => reject(signal.reason);
+            signal.addEventListener("abort", onAbort, { once: true });
+          }),
+        ]).finally(() => onAbort && signal.removeEventListener("abort", onAbort))
+      : await asking;
+    throwIfAborted();
+    if (ending) throw new EpisodeOver();
+    const parsed = spec.schema.safeParse(raw);
+    if (!parsed.success) throw new Error(`the host channel let through an invalid ${spec.kind}: ${describeValidationError(parsed.error)}`);
+    return parsed.data;
+  }
+
   const ctx: PhaseContext<S, E, Cfg> = {
     state: () => state,
     get round() {
@@ -220,6 +301,8 @@ export async function runEpisode<S, E extends DomainEvent, Cfg, O>(
     aside(action, text) {
       if (text.trim()) emit({ type: "aside", seat: action.seat, requestId: action.requestId, text }, spectatorOnly);
     },
+    host,
+    hostCommand: () => input.host?.takeCommand(),
   };
 
   try {

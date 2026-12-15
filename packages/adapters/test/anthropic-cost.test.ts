@@ -24,6 +24,10 @@ describe("anthropicCost", () => {
     expect(anthropicCost("claude-sonnet-5-5", usage(1_000_000, 1_000_000))).toBeCloseTo(12, 10);
   });
 
+  it("prices 1-hour cache writes at 2x input and the rest at 1.25x", () => {
+    expect(anthropicCost("claude-opus-5-5", usage(0, 0, 0, 30_000), 20_000)).toBeCloseTo((20_000 * 4 * 2 + 10_000 * 4 * 1.25) / 1e6, 12);
+  });
+
   it("returns NaN for an unknown model", () => {
     expect(anthropicCost("gpt-whatever", usage(1, 1))).toBeNaN();
   });

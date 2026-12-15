@@ -1,0 +1,13 @@
+{
+  "name": "@ig/memory",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./domain": "./src/domain/index.ts",
+    "./ports": "./src/ports/index.ts",
+    "./application": "./src/application/index.ts"
+  },
+  "dependencies": {
+    "@ig/core": "*"
+  }
+}

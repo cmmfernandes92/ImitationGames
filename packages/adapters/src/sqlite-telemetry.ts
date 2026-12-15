@@ -1,5 +1,5 @@
 import Database from "better-sqlite3";
-import type { ModelCallTelemetry, RequestTelemetry, Telemetry } from "@ig/core/ports";
+import type { ModelCallTelemetry, RequestTelemetry, SessionCallTelemetry, SessionTelemetry, Telemetry } from "@ig/core/ports";
 
 const SCHEMA = `
 -- Telemetry is its own stream, never part of the event log (ADR 5). Linked to events by request_id.
@@ -38,9 +38,31 @@ CREATE TABLE IF NOT EXISTS model_calls (
   error         TEXT
 );
 CREATE INDEX IF NOT EXISTS model_calls_request ON model_calls (episode_id, request_id);
+-- Memory sessions' turns (ADR 26): no episode, request or seat. Calls are kept by name and size; full arguments
+-- only for calls that failed, since a successful create's arguments are already in the Memory DB's edits.
+CREATE TABLE IF NOT EXISTS session_calls (
+  session_id    TEXT NOT NULL,
+  contestant_id TEXT NOT NULL,
+  turn          INTEGER NOT NULL,
+  provider      TEXT NOT NULL,
+  model         TEXT NOT NULL,
+  calls_json    TEXT NOT NULL,
+  text          TEXT NOT NULL,
+  thinking_text TEXT,
+  stop_reason   TEXT NOT NULL,
+  input_tokens  INTEGER NOT NULL,
+  output_tokens INTEGER NOT NULL,
+  cache_read    INTEGER NOT NULL,
+  cache_write   INTEGER NOT NULL,
+  thinking      INTEGER,
+  cost_usd      REAL,
+  latency_ms    INTEGER NOT NULL,
+  error         TEXT,
+  PRIMARY KEY (session_id, turn)
+);
 `;
 
-export interface SqliteTelemetry extends Telemetry {
+export interface SqliteTelemetry extends Telemetry, SessionTelemetry {
   /** Total cost and tokens recorded for an episode. */
   totals(episodeId: string): { calls: number; costUsd: number; input: number; output: number; cacheRead: number; cacheWrite: number };
   close(): void;
@@ -79,7 +101,36 @@ export function createSqliteTelemetry(filename: string): SqliteTelemetry {
      FROM model_calls WHERE episode_id = ?`,
   );
 
+  const insertSessionCall = db.prepare(
+    `INSERT OR REPLACE INTO session_calls (session_id, contestant_id, turn, provider, model, calls_json, text, thinking_text, stop_reason,
+       input_tokens, output_tokens, cache_read, cache_write, thinking, cost_usd, latency_ms, error)
+     VALUES (@session_id, @contestant_id, @turn, @provider, @model, @calls_json, @text, @thinking_text, @stop_reason,
+       @input_tokens, @output_tokens, @cache_read, @cache_write, @thinking, @cost_usd, @latency_ms, @error)`,
+  );
+
   return {
+    recordSessionCall(entry: SessionCallTelemetry) {
+      if (!open) return;
+      insertSessionCall.run({
+        session_id: entry.sessionId,
+        contestant_id: entry.contestantId,
+        turn: entry.turn,
+        provider: entry.provider,
+        model: entry.model,
+        calls_json: JSON.stringify(entry.calls),
+        text: entry.text,
+        thinking_text: entry.thinking ?? null,
+        stop_reason: entry.stopReason,
+        input_tokens: entry.usage.input,
+        output_tokens: entry.usage.output,
+        cache_read: entry.usage.cacheRead,
+        cache_write: entry.usage.cacheWrite,
+        thinking: entry.usage.thinking ?? null,
+        cost_usd: Number.isFinite(entry.costUsd) ? entry.costUsd : null,
+        latency_ms: entry.latencyMs,
+        error: entry.error ?? null,
+      });
+    },
     recordRequest(entry: RequestTelemetry) {
       if (!open) return;
       insertRequest.run({
