@@ -93,7 +93,7 @@ The three groups are only a way to read the fields; in code they are one flat re
 
 ## Events and who sees them
 
-Each fact with a different audience is its own event ([ADR 5](../../architecture/adr/0005-visibility-is-per-event-through-an-audience.md); [`events.ts`](../../../packages/modules/werewolf/src/domain/events.ts)). The audience is set where the event is emitted, in the phases. After the match ends, every event becomes visible to every [contestant](../../glossary.md#contestant) except private reasoning.
+Each fact with a different audience is its own event ([ADR 5](../../architecture/adr/0005-visibility-is-per-event-through-an-audience.md); [`events.ts`](../../../packages/modules/werewolf/src/domain/events.ts)). The audience is set where the event is emitted, in the phases, and says too whether the event [opens after the episode](../../glossary.md#opens-after-the-episode): once the match is over, every [contestant](../../glossary.md#contestant) may see it ([ADR 27](../../architecture/adr/0027-what-opens-after-an-episode.md)). Events are closed by default. The "After the match" column below lists the choice; why is in the [design](design.md#what-opens-after-the-match), and a test keeps the list and the code in step.
 
 How the pieces relate. A phase emits each event with an audience, and it picks that audience from the seats' roles: an event for the wolves names the living wolves, one for the seer names the seer. Every view is then a filter over the same event log: a seat's view is the events whose audience names it, and the spectator view is the events the spectator may see. A player only ever reads its own seat's view, rendered into its prompts; the screen shows the spectator view, or the human seat's own view when a human plays.
 
@@ -144,29 +144,31 @@ flowchart LR
   e6 -->|"its own seat's view only"| seatviews
 ```
 
-| Event | When | Seen by |
-| --- | --- | --- |
-| `role_assigned` | Setup, one per seat | That seat and the spectator |
-| `wolf_pack` | Setup | The [wolves](glossary.md#wolves) and the spectator |
-| `jester_plan` | Night 1, if there is a jester | The jester and the spectator |
-| `wolf_message` | The [wolf meeting](glossary.md#wolf-meeting) | The wolves and the spectator |
-| `wolf_pick` | Each [wolf](glossary.md#wolf)'s [kill](glossary.md#kill) pick | The wolves and the spectator |
-| `wolf_choice` | The chosen target | The wolves and the spectator |
-| `seer_check`, `seer_result` | The [seer](glossary.md#seer)'s check and its answer | The seer and the spectator |
-| `doctor_protect` | The [doctor](glossary.md#doctor)'s [protection](glossary.md#protection) | The doctor and the spectator |
-| `kill_prevented` | [Dawn](glossary.md#dawn), when the target was protected | The spectator only |
-| `aside` (core) | A [night action](glossary.md#night-action)'s aside: what the seat tells the audience about it | The spectator only |
-| `no_night_death` | Dawn, when nobody died | Everyone |
-| `death` | A night kill or an exile; carries the team, never the role | Everyone |
-| `bid_placed` (core) | Each [bid](../../glossary.md#bid) in the day discussion | That bidder only |
-| `floor_granted` (core) | Each [bidding round](glossary.md#bidding-round); each wolf-meeting turn | The spectator; in the wolf meeting, the wolves and the spectator |
-| `confessional` | Right before a granted speaker's [speech](glossary.md#speech) | That seat and the spectator |
-| `speech_form` | Each speech's structured part: intent, accusing, mentions, claimed role | That speaker only |
-| `utterance` | Each speech's text | Everyone |
-| `vote_revealed` | Each [vote](glossary.md#vote) and its sentence | Everyone |
-| `vote_result` | The counts, the exile or none, the tie | Everyone |
-| `last_words` | After an exile | Everyone |
-| `roles_revealed` | After the ending | Everyone |
+| Event | When | Seen by | After the match |
+| --- | --- | --- | --- |
+| `role_assigned` | Setup, one per seat | That seat and the spectator | Opens |
+| `wolf_pack` | Setup | The [wolves](glossary.md#wolves) and the spectator | Opens |
+| `jester_plan` | Night 1, if there is a jester | The jester and the spectator | Opens |
+| `wolf_message` | The [wolf meeting](glossary.md#wolf-meeting) | The wolves and the spectator | Opens |
+| `wolf_pick` | Each [wolf](glossary.md#wolf)'s [kill](glossary.md#kill) pick | The wolves and the spectator | Opens |
+| `wolf_choice` | The chosen target | The wolves and the spectator | Opens |
+| `seer_check`, `seer_result` | The [seer](glossary.md#seer)'s check and its answer | The seer and the spectator | Opens |
+| `doctor_protect` | The [doctor](glossary.md#doctor)'s [protection](glossary.md#protection) | The doctor and the spectator | Opens |
+| `kill_prevented` | [Dawn](glossary.md#dawn), when the target was protected | The spectator only | Opens |
+| `aside` (core) | A [night action](glossary.md#night-action)'s aside: what the seat tells the audience about it | The spectator only | Never |
+| `no_night_death` | Dawn, when nobody died | Everyone | (public) |
+| `death` | A night kill or an exile; carries the team, never the role | Everyone | (public) |
+| `bid_placed` (core) | Each [bid](../../glossary.md#bid) in the day discussion | That bidder only | Never |
+| `floor_granted` (core) | Each [bidding round](glossary.md#bidding-round); each wolf-meeting turn | The spectator; in the wolf meeting, the wolves and the spectator | Opens in the wolf meeting; never in the day |
+| `confessional` | Right before a granted speaker's [speech](glossary.md#speech) | That seat and the spectator | Never |
+| `speech_form` | Each speech's structured part: intent, accusing, mentions, claimed role | That speaker only | Never |
+| `utterance` | Each speech's text | Everyone | (public) |
+| `vote_revealed` | Each [vote](glossary.md#vote) and its sentence | Everyone | (public) |
+| `vote_result` | The counts, the exile or none, the tie | Everyone | (public) |
+| `last_words` | After an exile | Everyone | (public) |
+| `roles_revealed` | After the ending | Everyone | (public) |
+
+The core's `reasoning` (scripted and human seats only, ADR 23) goes to its seat alone and never opens.
 
 ## Requests
 

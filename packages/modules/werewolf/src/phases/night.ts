@@ -6,13 +6,14 @@ import type { WerewolfPhase } from "./types.ts";
 
 /**
  * WW1-NIGHT-1: on the first night the jester's plan, then every night the wolf meeting, the seer, the doctor.
- * The kill takes effect at dawn; the seer's result comes at once (WW1-NIGHT-5).
+ * The kill takes effect at dawn; the seer's result comes at once (WW1-NIGHT-5). Every night move is private
+ * during the match and opens after it (WW1-END-6, ADR 27); asides and reasoning never do.
  */
 export const night: WerewolfPhase = async (ctx) => {
   if (ctx.round === 1) await jesterMoment(ctx);
 
   const wolves = livingWithRole(ctx.state(), "wolf");
-  const wolvesAndSpectator = onlySeats(wolves, { spectator: true });
+  const wolvesAndSpectator = onlySeats(wolves, { spectator: true, opensAfterEpisode: true });
 
   // WW1-NIGHT-2: wolves take turns (round-robin floor), only if there is someone to talk to.
   if (wolves.length > 1) {
@@ -55,7 +56,10 @@ const jesterMoment: WerewolfPhase = async (ctx) => {
   if (!jester) return;
   const plan = await ctx.ask(jester, jesterPlanRequest());
   ctx.reasoning(plan, plan.form.reasoning);
-  ctx.emit({ type: "jester_plan", seat: jester, requestId: plan.requestId, text: plan.form.text }, onlySeats([jester], { spectator: true }));
+  ctx.emit(
+    { type: "jester_plan", seat: jester, requestId: plan.requestId, text: plan.form.text },
+    onlySeats([jester], { spectator: true, opensAfterEpisode: true }),
+  );
 };
 
 /** WW1-NIGHT-4: the seer checks someone new, if it's alive and anyone is left. */
@@ -68,7 +72,7 @@ const seerMoment: WerewolfPhase = async (ctx) => {
   const check = await ctx.ask(seer, inspectRequest(unchecked));
   ctx.reasoning(check, check.form.reasoning);
   ctx.aside(check, check.form.aside);
-  const seerAndSpectator = onlySeats([seer], { spectator: true });
+  const seerAndSpectator = onlySeats([seer], { spectator: true, opensAfterEpisode: true });
   ctx.emit({ type: "seer_check", seer, requestId: check.requestId, target: check.form.target }, seerAndSpectator);
   ctx.emit(
     { type: "seer_result", seer, target: check.form.target, isWolf: state.roles[check.form.target] === "wolf" },
@@ -90,6 +94,6 @@ const doctorMoment: WerewolfPhase = async (ctx) => {
   ctx.aside(protect, protect.form.aside);
   ctx.emit(
     { type: "doctor_protect", doctor, requestId: protect.requestId, target: protect.form.target },
-    onlySeats([doctor], { spectator: true }),
+    onlySeats([doctor], { spectator: true, opensAfterEpisode: true }),
   );
 };

@@ -1,25 +1,42 @@
 import type { JsonSchema, PromptKit, RequestPrompt, SeatNames } from "@ig/core/application";
-import { BID_MAX, BID_MIN, type CoreEvent, type EpisodeEvent, type FloorEvent, type Request, type SeatId, type SeatView } from "@ig/core/domain";
+import {
+  BID_MAX,
+  BID_MIN,
+  seatCanSee,
+  type CoreEvent,
+  type Ending,
+  type EpisodeEvent,
+  type EventEnvelope,
+  type FloorEvent,
+  type Request,
+  type SeatId,
+  type SeatView,
+} from "@ig/core/domain";
 import type { WerewolfConfig } from "../domain/config.ts";
 import type { WerewolfEvent } from "../domain/events.ts";
 import { SPEECH_INTENTS, type RequestKind } from "../domain/requests.ts";
-import { ROLE_IDS } from "../domain/roles.ts";
+import { ROLE_IDS, type RoleId } from "../domain/roles.ts";
+import type { WerewolfOutcome } from "../domain/rules.ts";
 import { rulesText } from "../rules-text.ts";
 
 type Visible = EpisodeEvent<WerewolfEvent> | CoreEvent | FloorEvent;
 
-/** Who sees each kind of text, worded once so every request says the same (principle 7, WW1-TEXT-1). */
+/**
+ * Who sees each kind of text, worded once so every request says the same (principle 7, WW1-TEXT-1). Night
+ * moves are private during the match and open after it, so their labels say "during the match"; fields that
+ * never open say "never" (WW1-END-6, ADR 27).
+ */
 const SEEN = {
   aside: "one line to the audience; seen only by the audience, never by players",
   jesterPlan: "told to the audience: seen only by you and the audience, never by other players during the match",
   spoken: "said aloud: seen by every player and the audience",
-  wolves: "seen by the other living wolves and the audience",
-  bidReason: "seen only by you and the developers and analysts; not by other players or the audience",
-  form: "seen only by you and the developers and analysts; other players hear only your text",
-  killTarget: "seen by the other living wolves and the audience",
-  inspectTarget: "seen only by you and the audience",
-  protectTarget: "seen only by you and the audience",
-  bid: "seen only by you and the developers and analysts; not by other players or the audience",
+  wolves: "seen by the other living wolves and the audience during the match",
+  bidReason: "seen only by you and the developers and analysts; never by other players or the audience",
+  form: "seen only by you and the developers and analysts, never by other players: they only ever hear your text",
+  killTarget: "seen by the other living wolves and the audience during the match",
+  inspectTarget: "seen only by you and the audience during the match",
+  protectTarget: "seen only by you and the audience during the match",
+  bid: "seen only by you and the developers and analysts; never by other players or the audience",
   /** ADR 23: never says reasoning or thinking; says others can't hear it and that it may be refused. */
   confessionalAsk:
     "would you like a confessional? If you get the floor and it's granted, you first speak privately to the audience, then give your speech. The other players can't hear it. It may not be granted. If you're unsure, say true",
@@ -31,82 +48,157 @@ export function werewolfPromptKit(config: WerewolfConfig, seats: readonly SeatId
   return {
     rules: rulesText(config),
     answers: werewolfAnswers(seats),
-    describe(envelope, self, names) {
-      const event = envelope.event as Visible;
-      const n = (seat: SeatId) => (seat === self ? `you (${names.name(seat)})` : names.name(seat));
-      switch (event.type) {
-        case "episode_started":
-          return `The match begins. Players, in order: ${event.seats.map((s) => `${s.displayName} (id ${s.seatId})`).join(", ")}.`;
-        case "phase_started":
-          return `\n— Round ${event.round}: ${event.phase.replace("-", " ")} —`;
-        case "role_assigned":
-          return event.seat === self ? `Your role: ${event.role} (${event.team} team).` : undefined;
-        case "wolf_pack":
-          return `The wolves are ${event.wolves.map(n).join(" and ")}.`;
-        case "jester_plan":
-          return `[jester] You told the audience your plan: "${event.text}"`;
-        case "wolf_message":
-          return `[wolf meeting] ${event.seat === self ? "You" : names.name(event.seat)}: "${event.text}"`;
-        case "wolf_pick":
-          return `[wolf meeting] ${event.seat === self ? "You" : names.name(event.seat)} picked ${names.name(event.target)} to kill.`;
-        case "wolf_choice":
-          return `[wolf meeting] Tonight's kill: ${names.name(event.target)}${event.tieBreak ? " (a tie, broken by lot)" : ""}.`;
-        case "seer_check":
-          return undefined; // the result says it all
-        case "seer_result":
-          return `[seer] You checked ${names.name(event.target)}: ${event.isWolf ? "a WOLF" : "not a wolf"}.`;
-        case "doctor_protect":
-          return `[doctor] You protected ${event.target === self ? "yourself" : names.name(event.target)} tonight.`;
-        case "no_night_death":
-          return "Dawn: nobody was killed in the night.";
-        case "death": {
-          const team = `Team revealed: ${event.team}.`;
-          if (event.seat === self) return `${event.cause === "night" ? "Dawn: you were killed in the night." : "You are exiled."} ${team}`;
-          return event.cause === "night"
-            ? `Dawn: ${names.name(event.seat)} was killed in the night. ${team}`
-            : `${names.name(event.seat)} is exiled. ${team}`;
-        }
-        case "utterance":
-          return event.seat === self ? `You said: "${event.text}"` : `${names.name(event.seat)} says: "${event.text}"`;
-        case "vote_revealed":
-          return `${event.voter === self ? "You" : names.name(event.voter)} ${event.target === "nobody" ? "voted for nobody (no exile)" : `voted to exile ${names.name(event.target)}`}: "${event.text}"`;
-        case "vote_result": {
-          const counts = event.counts.map((c) => `${names.name(c.target)} ${c.votes}`).join(", ");
-          return event.exiled
-            ? `Vote count: ${counts}. ${names.name(event.exiled)} has the most votes.`
-            : event.tied.length > 1
-              ? `Vote count: ${counts}. A tie between ${event.tied.map((s) => names.name(s)).join(" and ")}: nobody is exiled.`
-              : `Vote count: ${counts}. Nobody has the most votes: nobody is exiled.`;
-        }
-        case "last_words":
-          return event.seat === self ? `Your last words: "${event.text}"` : `${names.name(event.seat)}'s last words: "${event.text}"`;
-        case "reasoning":
-          // Only scripted and human seats write reasoning, and they don't read prompts. AI seats
-          // write none, and prompts never mention it (ADR 23).
-          return undefined;
-        case "bid_placed":
-          return `(you bid ${event.bid}) ${event.reason}`;
-        case "confessional":
-          return `(your confessional, to the audience only) "${event.text}"`;
-        default:
-          // speech_form repeats the seat's own speech; floor grants, asides, reveals and endings
-          // either aren't shown to seats or add nothing.
-          return undefined;
-      }
-    },
+    // An event the seat saw during play reads as it did then; one it only sees once the match is over
+    // (it opened after the episode, ADR 27) names every player and never says "you".
+    describe: (envelope, self, names) =>
+      seatCanSee(envelope.audience, self) ? seenLine(envelope, self, names) : openedLine(envelope, names),
+    resultLine: (ending, self, names) => werewolfResultLine(ending, self, names),
     request: (request, view, names) => werewolfRequest(request, view, names),
   };
 }
 
-// TODO(ADR 23): stale wording below from the old design. A confessional is its own request, and
-// thinking goes to telemetry only. Reword the comment.
+/** One event this seat saw, worded for it. These lines are its prompts' log, so they must never change once written. */
+function seenLine(envelope: EventEnvelope, self: SeatId, names: SeatNames): string | undefined {
+  const event = envelope.event as Visible;
+  const n = (seat: SeatId) => (seat === self ? `you (${names.name(seat)})` : names.name(seat));
+  switch (event.type) {
+    case "episode_started":
+      return `The match begins. Players, in order: ${event.seats.map((s) => `${s.displayName} (id ${s.seatId})`).join(", ")}.`;
+    case "phase_started":
+      return `\n— Round ${event.round}: ${event.phase.replace("-", " ")} —`;
+    case "role_assigned":
+      return event.seat === self ? `Your role: ${event.role} (${event.team} team).` : undefined;
+    case "wolf_pack":
+      return `The wolves are ${event.wolves.map(n).join(" and ")}.`;
+    case "jester_plan":
+      return `[jester] You told the audience your plan: "${event.text}"`;
+    case "wolf_message":
+      return `[wolf meeting] ${event.seat === self ? "You" : names.name(event.seat)}: "${event.text}"`;
+    case "wolf_pick":
+      return `[wolf meeting] ${event.seat === self ? "You" : names.name(event.seat)} picked ${names.name(event.target)} to kill.`;
+    case "wolf_choice":
+      return `[wolf meeting] Tonight's kill: ${names.name(event.target)}${event.tieBreak ? " (a tie, broken by lot)" : ""}.`;
+    case "seer_check":
+      return undefined; // the result says it all
+    case "seer_result":
+      return `[seer] You checked ${names.name(event.target)}: ${event.isWolf ? "a WOLF" : "not a wolf"}.`;
+    case "doctor_protect":
+      return `[doctor] You protected ${event.target === self ? "yourself" : names.name(event.target)} tonight.`;
+    case "no_night_death":
+      return "Dawn: nobody was killed in the night.";
+    case "death": {
+      const team = `Team revealed: ${event.team}.`;
+      if (event.seat === self) return `${event.cause === "night" ? "Dawn: you were killed in the night." : "You are exiled."} ${team}`;
+      return event.cause === "night"
+        ? `Dawn: ${names.name(event.seat)} was killed in the night. ${team}`
+        : `${names.name(event.seat)} is exiled. ${team}`;
+    }
+    case "utterance":
+      return event.seat === self ? `You said: "${event.text}"` : `${names.name(event.seat)} says: "${event.text}"`;
+    case "vote_revealed":
+      return `${event.voter === self ? "You" : names.name(event.voter)} ${event.target === "nobody" ? "voted for nobody (no exile)" : `voted to exile ${names.name(event.target)}`}: "${event.text}"`;
+    case "vote_result": {
+      const counts = event.counts.map((c) => `${names.name(c.target)} ${c.votes}`).join(", ");
+      return event.exiled
+        ? `Vote count: ${counts}. ${names.name(event.exiled)} has the most votes.`
+        : event.tied.length > 1
+          ? `Vote count: ${counts}. A tie between ${event.tied.map((s) => names.name(s)).join(" and ")}: nobody is exiled.`
+          : `Vote count: ${counts}. Nobody has the most votes: nobody is exiled.`;
+    }
+    case "last_words":
+      return event.seat === self ? `Your last words: "${event.text}"` : `${names.name(event.seat)}'s last words: "${event.text}"`;
+    case "reasoning":
+      // Only scripted and human seats write reasoning, and they don't read prompts. AI seats
+      // write none, and prompts never mention it (ADR 23).
+      return undefined;
+    case "bid_placed":
+      return `(you bid ${event.bid}) ${event.reason}`;
+    case "confessional":
+      return `(your confessional, to the audience only) "${event.text}"`;
+    case "direction_given": {
+      if (event.seat !== self) return undefined;
+      const when = envelope.at.phase === "night" ? "night" : "day";
+      return `Your puppetmaster's direction for ${when} ${envelope.at.round}: "${event.text}" It applies to that ${when} only.`;
+    }
+    // The last two come after the ending, so no prompt ever shows them; the seat's record does.
+    case "roles_revealed":
+      return rolesLine(event.roles, names);
+    case "episode_ended":
+      return endingLine(event.ending);
+    default:
+      // speech_form repeats the seat's own speech; floor grants and asides either aren't shown
+      // to seats or add nothing.
+      return undefined;
+  }
+}
+
 /**
- * Every request kind's answer schema, fixed for the whole episode. No schema asks the model to
- * write out its thinking: a seat's confessional is its own thinking summary, added by the AI
- * agent (ADR 23). Providers fold the output
- * schema into the cached prefix (changing it invalidates Anthropic's prompt cache), so nothing
- * here depends on the request: seat fields allow any seat, and Zod checks the request's own
- * limits (offered targets, living seats) on top (ADR 8).
+ * One event this seat didn't see during play but may see now the match is over (WW1-END-6). Never "you":
+ * the seat may be one of the players named. Events that never open have no wording here.
+ */
+function openedLine(envelope: EventEnvelope, names: SeatNames): string | undefined {
+  const event = envelope.event as Visible;
+  const n = (seat: SeatId) => names.name(seat);
+  switch (event.type) {
+    case "role_assigned":
+      return undefined; // the role reveal lists every role in one line
+    case "wolf_pack":
+      return `The wolves are ${event.wolves.map(n).join(" and ")}.`;
+    case "jester_plan":
+      return `[jester] ${n(event.seat)} told the audience their plan: "${event.text}"`;
+    case "wolf_message":
+      return `[wolf meeting] ${n(event.seat)}: "${event.text}"`;
+    case "wolf_pick":
+      return `[wolf meeting] ${n(event.seat)} picked ${n(event.target)} to kill.`;
+    case "wolf_choice":
+      return `[wolf meeting] Tonight's kill: ${n(event.target)}${event.tieBreak ? " (a tie, broken by lot)" : ""}.`;
+    case "seer_check":
+      return undefined; // the result says it all
+    case "seer_result":
+      return `[seer] ${n(event.seer)} checked ${n(event.target)}: ${event.isWolf ? "a WOLF" : "not a wolf"}.`;
+    case "doctor_protect":
+      return `[doctor] ${n(event.doctor)} protected ${event.target === event.doctor ? "themselves" : n(event.target)} tonight.`;
+    case "kill_prevented":
+      return `[doctor] ${n(event.doctor)}'s protection saved ${n(event.target)} from the wolves' kill.`;
+    default:
+      return undefined;
+  }
+}
+
+const ROLE_WORDS: Readonly<Record<RoleId, string>> = { wolf: "a wolf", seer: "the seer", doctor: "the doctor", jester: "the jester", villager: "a villager" };
+
+/** WW1-END-4: "Roles revealed: Akela was a wolf, Fenrir a wolf, Lupin the seer, …", in player order. */
+function rolesLine(roles: Readonly<Record<SeatId, RoleId>>, names: SeatNames): string {
+  const parts = Object.entries(roles).map(([seat, role], i) => `${names.name(seat)}${i === 0 ? " was" : ""} ${ROLE_WORDS[role]}`);
+  return `Roles revealed: ${parts.join(", ")}.`;
+}
+
+/** The ending as every player reads it. Whether this seat won is its result line. */
+function endingLine(ending: Ending): string {
+  if (ending.kind !== "outcome") return `The match was ${ending.kind}: ${ending.reason}.`;
+  const outcome = ending.outcome as WerewolfOutcome;
+  return `The match is over. ${winnersWords(outcome)}: ${outcome.reason}.`;
+}
+
+function winnersWords(outcome: WerewolfOutcome): string {
+  return outcome.winningTeam === "jester" ? "The jester wins alone" : outcome.winningTeam === "village" ? "The village wins" : "The wolves win";
+}
+
+/** How the match ended for this seat, in the game's words (ADR 27): won or lost, who won and why. */
+function werewolfResultLine(ending: Ending, self: SeatId, names: SeatNames): string {
+  if (ending.kind !== "outcome") return `The match was ${ending.kind}, so nobody won: ${ending.reason}.`;
+  const outcome = ending.outcome as WerewolfOutcome;
+  const won = outcome.winningSeats.includes(self);
+  const winners = outcome.winningSeats.map((seat) => names.name(seat)).join(", ");
+  return `You ${won ? "won" : "lost"}. ${winnersWords(outcome)}: ${outcome.reason}. Winners: ${winners}.`;
+}
+
+/**
+ * Every request kind's answer schema, fixed for the whole episode. No schema has a reasoning
+ * field (ADR 23): a model's thinking goes to telemetry only, and a confessional is a request of
+ * its own. Providers fold the output schema into the cached prefix (changing it invalidates
+ * Anthropic's prompt cache), so nothing here depends on the request: seat fields allow any seat,
+ * and Zod checks the request's own limits (offered targets, living seats) on top (ADR 8).
  */
 function werewolfAnswers(seats: readonly SeatId[]): Readonly<Record<RequestKind, JsonSchema>> {
   const seat = (description: string) => ({ type: "string", enum: [...seats], description });

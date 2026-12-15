@@ -1,4 +1,4 @@
-Episode golden: werewolf werewolf-v1, seed golden, seats Akela, Fenrir, Lupin, White Fang, Ghost, Sköll, Hati, Lobo
+Episode golden: werewolf werewolf-v3, seed golden, seats Akela, Fenrir, Lupin, White Fang, Ghost, Sköll, Hati, Lobo
   Akela is a wolf (wolves)
   Fenrir is a doctor (village)
   Lupin is a seer (village)

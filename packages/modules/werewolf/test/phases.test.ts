@@ -22,7 +22,7 @@ describe("night", () => {
     const night1 = inRound(events, 1, "night");
     const messages = ofType(night1, "wolf_message");
     expect(messages.map((m) => m.event.seat)).toEqual(["akela", "fenrir", "akela", "fenrir"]);
-    for (const m of messages) expect(m.audience).toEqual({ seats: WOLVES, spectator: true });
+    for (const m of messages) expect(m.audience).toEqual({ seats: WOLVES, spectator: true, opensAfterEpisode: true });
     const grants = ofType(night1, "floor_granted");
     expect(grants.map((g) => [g.event.seat, g.event.policy])).toEqual(messages.map((m) => [m.event.seat, "round-robin"]));
     const caps = asked.filter((a) => a.request.kind === "wolf-message").slice(0, 4).map((a) => a.request.cap);
@@ -100,7 +100,7 @@ describe("night", () => {
     // The kill alone waits for dawn.
     expect(inRound(events, 1, "dawn").map((e) => e.event).slice(1)).toEqual([{ type: "death", seat: "lupin", cause: "night", team: "village" }]);
     const result = ofType(events, "seer_result")[0];
-    expect(result?.audience).toEqual({ seats: ["lupin"], spectator: true });
+    expect(result?.audience).toEqual({ seats: ["lupin"], spectator: true, opensAfterEpisode: true });
     // A dead seer doesn't act on later nights (WW1-NIGHT-4).
     expect(ofType(events, "seer_check").filter((c) => c.at.round > 1)).toEqual([]);
   });
@@ -288,7 +288,7 @@ describe("doctor", () => {
     expect(first?.seat).toBe("ghost");
     expect([...(first?.request.options ?? [])].sort()).toEqual([...SEAT_IDS].sort());
     const protect = ofType(events, "doctor_protect")[0];
-    expect(protect?.audience).toEqual({ seats: ["ghost"], spectator: true });
+    expect(protect?.audience).toEqual({ seats: ["ghost"], spectator: true, opensAfterEpisode: true });
   });
 
   it("[WW1-NIGHT-6] never offers last night's choice, but offers it again a night later", async () => {
@@ -324,7 +324,7 @@ describe("doctor", () => {
     expect(ofType(dawn, "death")).toEqual([]);
     const prevented = ofType(dawn, "kill_prevented")[0];
     expect(prevented?.event).toEqual({ type: "kill_prevented", target: "lobo", doctor: "ghost" });
-    expect(prevented?.audience).toEqual({ seats: [], spectator: true });
+    expect(prevented?.audience).toEqual({ seats: [], spectator: true, opensAfterEpisode: true });
     const quiet = ofType(dawn, "no_night_death")[0];
     expect(quiet?.audience).toEqual({ seats: "all", spectator: true });
   });
@@ -403,8 +403,8 @@ describe("jester", () => {
     expect(plans).toHaveLength(1);
     expect(plans[0]?.at).toEqual({ round: 1, phase: "night" });
     expect(plans[0]?.event).toMatchObject({ seat: "hati" });
-    // the jester and the audience only: no other player sees it
-    expect(plans[0]?.audience).toEqual({ seats: ["hati"], spectator: true });
+    // the jester and the audience only: no other player sees it during the match (it opens after, WW1-END-6)
+    expect(plans[0]?.audience).toEqual({ seats: ["hati"], spectator: true, opensAfterEpisode: true });
     const firstNight = inRound(events, 1, "night").map((e) => e.event.type);
     expect(firstNight.indexOf("jester_plan")).toBeLessThan(firstNight.indexOf("wolf_message"));
     expect(asked.filter((a) => a.request.kind === "jester-plan").map((a) => a.seat)).toEqual(["hati"]);

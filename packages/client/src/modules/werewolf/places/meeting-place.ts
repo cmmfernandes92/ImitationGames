@@ -1,11 +1,12 @@
 import * as THREE from "three";
 import type { SeatId } from "@ig/core/domain";
-import type { Effect } from "../../../director/beat.ts";
+import type { Effect, Title } from "../../../director/beat.ts";
 import type { Framing, PlaceFactory } from "../../../stage/place.ts";
 import { makeClouds, makeMoon } from "../../../stage/kit/atmosphere.ts";
 import { makeHeightFog } from "../../../stage/kit/fog.ts";
 import { rng } from "../../../stage/kit/rng.ts";
 import { AMBIENCE } from "../ambience.ts";
+import { WEREWOLF_CAMERA } from "../camera.ts";
 import { buildCircleFloor, CIRCLE, makeSpeakerLight } from "./meeting/circle.ts";
 import { buildWood } from "./meeting/wood.ts";
 import { makeMaterials } from "./village/houses.ts";
@@ -23,6 +24,7 @@ import { makeSeatRing } from "./village/seats.ts";
  *             every move between them is slow
  *   present   who is in the circle
  *   speak     the light finds the speaker; the others turn to it
+ *   title     the seat's nameplate, over its orb, takes its second line
  * ------------------------------------------------------------------ */
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -79,6 +81,8 @@ export const meetingPlace: PlaceFactory = (ctx, cast) => {
   let here: SeatId[] = [];
   let speaker: number | null = null;
   const looks = new Map(cast.map((c) => [c.seat.seatId, c.look]));
+  const names = new Map(cast.map((c) => [c.seat.seatId, c.seat.displayName]));
+  const titles = new Map<SeatId, Title | null>();
   /** Where the camera is and which way it looks, as of the last frame: a move is paced from there. */
   const eye = new THREE.Vector3(), heading = new THREE.Vector3(0, 0, -1);
   const paced = (framing: { readonly position: THREE.Vector3; readonly target: THREE.Vector3 }): Framing => {
@@ -95,7 +99,7 @@ export const meetingPlace: PlaceFactory = (ctx, cast) => {
           here = [...seats];
           ring.set(here.flatMap((s) => {
             const look = looks.get(s);
-            return look ? [{ look, alive: true }] : [];
+            return look ? [{ look, alive: true, name: names.get(s) ?? s, title: titles.get(s) ?? null }] : [];
           }));
           speaker = null;
           speakerLight.clear();
@@ -115,10 +119,17 @@ export const meetingPlace: PlaceFactory = (ctx, cast) => {
         }
         return 0;
       }
+      case "title": {
+        titles.set(effect.seat, effect.title);
+        const i = here.indexOf(effect.seat);
+        if (i >= 0) ring.title(i, effect.title);
+        return 0;
+      }
       case "look":
       case "out":
       case "wake":
       case "light":
+      case "host":
         return 0;
     }
   }
@@ -129,6 +140,7 @@ export const meetingPlace: PlaceFactory = (ctx, cast) => {
     scene,
     home,
     post: { exposure: 1.0, bloom: { strength: 0.35, radius: 0.6, threshold: 0.85 }, rays: { source: MOON } },
+    camera: WEREWOLF_CAMERA,
     ambience: AMBIENCE.meeting,
     frame(shot): Framing | undefined {
       if ("name" in shot) {
@@ -166,6 +178,7 @@ export const meetingPlace: PlaceFactory = (ctx, cast) => {
       speakerLight.update(dt);
     },
     dispose() {
+      ring.dispose();
       scene.traverse((o) => {
         const mesh = o as THREE.Mesh;
         mesh.geometry?.dispose();

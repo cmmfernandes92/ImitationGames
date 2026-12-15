@@ -3,7 +3,7 @@
  * generated from this file, so the prompt and the engine can't drift apart. Why the rules are as
  * they are: docs/games/werewolf/design.md.
  */
-export const RULESET_VERSION = "werewolf-v1";
+export const RULESET_VERSION = "werewolf-v3";
 
 export interface Rule {
   readonly id: string;
@@ -60,9 +60,15 @@ export const RULES = [
       "When a player dies, at night or by exile, everyone learns their team: village, wolves or jester. Their role is not revealed, so a player revealed as village could have had any village role (villager, seer or doctor, if the match has them). Every role is revealed when the match ends.",
   },
   { id: "WW1-END-5", text: "There is no round limit: the ending check ends every match." },
+  {
+    id: "WW1-END-6",
+    text: "Once the match is over, what was private during it opens to every seat: the roles and the wolf pack, the jester's plan, the wolf meeting and picks, the seer's checks, and the doctor's protections and saves. Confessionals, asides, bids and speech forms never open to other seats.",
+    player:
+      "Once the match is over, every player may see what was private during it: every role, the jester's plan, the wolf meeting and the wolves' picks, the seer's checks, and the doctor's protections and saves. Confessionals, asides, bids and speech forms are never seen by other players.",
+  },
   { id: "WW1-FLOW-1", text: "The match starts at night. Each round runs night, dawn, day discussion, vote, then last words if someone was exiled." },
   { id: "WW1-NIGHT-1", text: "Night moments happen one at a time, in this order: on the first night only, the jester's plan; then the wolf meeting, then the seer, then the doctor." },
-  { id: "WW1-NIGHT-2", text: "In the wolf meeting, if two or more wolves are alive, they take turns sending messages that only wolves see, up to the meeting cap." },
+  { id: "WW1-NIGHT-2", text: "In the wolf meeting, if two or more wolves are alive, they take turns sending messages that only wolves see during the match, up to the meeting cap." },
   { id: "WW1-NIGHT-3", text: "Each living wolf picks a living non-wolf to kill. The kill can't be skipped. The most-picked target dies; a tie is broken at random among the tied targets." },
   {
     id: "WW1-NIGHT-4",
@@ -72,9 +78,9 @@ export const RULES = [
   { id: "WW1-NIGHT-5", text: "A night action's effect on who lives takes effect at dawn; what it reveals is given at once. The seer learns its result right after checking, even if the wolves picked the seer that night." },
   {
     id: "WW1-NIGHT-6",
-    text: "If the match has a doctor and it is alive, it picks any living seat to protect, itself included, but not the seat it protected the night before. If the wolves' choice is the protected seat, nobody dies that night. The doctor isn't told whether the protection mattered.",
+    text: "If the match has a doctor and it is alive, it picks any living seat to protect, itself included, but not the seat it protected the night before. If the wolves' choice is the protected seat, nobody dies that night. The doctor isn't told during the match whether the protection mattered.",
     player:
-      "If the match has a doctor and they are alive, they pick any living player to protect, themselves included, but not the player they protected the night before. If the wolves' choice is the protected player, nobody dies that night. The doctor isn't told whether the protection mattered.",
+      "If the match has a doctor and they are alive, they pick any living player to protect, themselves included, but not the player they protected the night before. If the wolves' choice is the protected player, nobody dies that night. The doctor isn't told during the match whether the protection mattered.",
   },
   {
     id: "WW1-DAWN-1",

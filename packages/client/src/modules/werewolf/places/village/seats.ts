@@ -1,12 +1,14 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { Look } from "../../../../cast/looks.ts";
+import type { Title } from "../../../../director/beat.ts";
 import { Builder, type Tone } from "../../../../stage/kit/builder.ts";
+import { makeNameplate, type Nameplate } from "../../../../stage/kit/nameplate.ts";
 import { FLOAT, makeOrb, type Orb } from "../../../../stage/kit/orb.ts";
 import { range, type Random } from "../../../../stage/kit/rng.ts";
 import { local, type Local } from "./houses.ts";
 import type { VillageMaterials } from "./plaza.ts";
-import { impact, shatter, type Effect } from "./shatter.ts";
+import { impact, shatter, type Transient } from "../../../../stage/kit/shatter.ts";
 
 /* ------------------------------------------------------------------ *
  * The seats: a ring of altars round the well, one per seat, each with
@@ -16,9 +18,14 @@ import { impact, shatter, type Effect } from "./shatter.ts";
  * blocks split by a negative cross of light, standing on the altar
  * square to the well.
  *
+ * A seat with a name has its nameplate over the orb: the name and,
+ * once it has one, its title. The plate stays when the orb is gone,
+ * fainter, over the memorial. show(false) takes every plate away for
+ * a while (the village does, while its light turns).
+ *
  * The ring is generated from however many seats there are. State comes
- * in whole through set(seats), [{ look, alive }], and is applied at
- * once; eliminate(i) plays one seat's leaving out over time.
+ * in whole through set(seats), [{ look, alive, name, title }], and is
+ * applied at once; eliminate(i) plays one seat's leaving out over time.
  *
  * Altar and memorial are each built once (one mesh per material) and
  * cloned per seat, so the ring costs a few draw calls per seat.
@@ -27,7 +34,16 @@ import { impact, shatter, type Effect } from "./shatter.ts";
 export interface SeatSpec {
   readonly look: Look;
   readonly alive: boolean;
+  /** Written on the seat's nameplate. Absent: the seat has no plate. */
+  readonly name?: string;
+  /** The plate's second line, once the seat has one. */
+  readonly title?: Title | null;
 }
+
+/** The nameplate: how tall its name is, the air between the orb and it, and how it holds its size on screen. */
+const PLATE = { size: 0.36, air: 0.1, hold: { at: 9, least: 0.62, most: 1.7 } };
+/** How much of its plate a seat keeps once its orb is gone. */
+const PLATE_GONE = 0.55;
 
 const FLAT: Tone = [1, 1, 1];
 const grey = (r: Random, lo: number, hi: number): Tone => {
@@ -170,13 +186,14 @@ interface SeatParts {
   readonly altar: THREE.Object3D;
   readonly cross: THREE.Object3D;
   readonly orb: Orb;
+  readonly plate: Nameplate | null;
 }
 interface Play {
   t: number;
   burst: boolean;
   /** When the cross landed, once it has. */
   landed: number | null;
-  fx: Effect[];
+  fx: Transient[];
   readonly radius: number;
   readonly i: number;
 }
@@ -217,8 +234,17 @@ export function makeSeatRing({ M, radius = 8.5, floor = 0.1, seed = 3, prepare =
   /** Where an orb looks when nothing says otherwise: the middle of the ring, where the camera stands. */
   const middle = new THREE.Vector3(0, 2.7, 0);
 
+  /** False while the plates are taken away. */
+  let plates = true;
+  /** How much of a seat's plate shows: all of it, less once its orb is gone, none while the plates are away. */
+  const plateShows = (alive: boolean): number => (plates ? (alive ? 1 : PLATE_GONE) : 0);
+
   function clear(): void {
-    for (const s of seats) group.remove(s.root);
+    for (const s of seats) {
+      group.remove(s.root);
+      s.plate?.dispose();
+      s.orb.dispose();
+    }
     seats = [];
   }
 
@@ -239,9 +265,16 @@ export function makeSeatRing({ M, radius = 8.5, floor = 0.1, seed = 3, prepare =
       orb.group.position.copy(hover);
       orb.lookAt(middle);
       root.add(al, cr, orb.group);
+      // the plate stands where the orb's middle rests, and floats from there: over the orb (and over the memorial, which is as tall)
+      const plate = spec.name === undefined ? null : makeNameplate({ name: spec.name, title: spec.title ?? null, size: PLATE.size, rise: orb.radius + PLATE.air, hold: PLATE.hold, seed: i + 1 });
+      if (plate) {
+        plate.object.position.copy(hover).setY(hover.y + orb.rest);
+        plate.fade(plateShows(spec.alive), true);
+        root.add(plate.object);
+      }
       group.add(root);
       prepare(root);
-      seats.push({ spec, root, altar: al, cross: cr, orb });
+      seats.push({ spec, root, altar: al, cross: cr, orb, plate });
     });
   }
 
@@ -265,6 +298,7 @@ export function makeSeatRing({ M, radius = 8.5, floor = 0.1, seed = 3, prepare =
     if (!s || !s.spec.alive) return;
     finish(s);
     s.spec = { ...s.spec, alive: false };
+    s.plate?.fade(plateShows(false));
     plays.set(s, { t: 0, burst: false, landed: null, fx: [], radius: s.orb.body.scale.x, i });
   }
 
@@ -309,7 +343,7 @@ export function makeSeatRing({ M, radius = 8.5, floor = 0.1, seed = 3, prepare =
 
   /** Applies seat state at once. Rebuilds the ring when the seats themselves change. */
   function set(specs: readonly SeatSpec[]): void {
-    const same = specs.length === seats.length && specs.every((s, i) => s.look === seats[i]?.spec.look);
+    const same = specs.length === seats.length && specs.every((s, i) => s.look === seats[i]?.spec.look && (s.name === undefined) === (seats[i]?.spec.name === undefined));
     if (!same) {
       for (const s of seats) finish(s);
       build(specs);
@@ -326,8 +360,18 @@ export function makeSeatRing({ M, radius = 8.5, floor = 0.1, seed = 3, prepare =
       // the altar stays; the orb gives way to the cross
       s.orb.group.visible = spec.alive;
       s.cross.visible = !spec.alive;
+      if (spec.name !== undefined) s.plate?.write({ name: spec.name, title: spec.title ?? null });
+      s.plate?.fade(plateShows(spec.alive), true);
     });
     onChange();
+  }
+
+  /** What seat i's nameplate says from now on; nothing else about the seat changes. */
+  function title(i: number, next: Title | null): void {
+    const s = seats[i];
+    if (!s || s.spec.name === undefined) return;
+    s.spec = { ...s.spec, title: next };
+    s.plate?.write({ name: s.spec.name as string, title: next });
   }
 
   const at = (i: number) => seats[((i % seats.length) + seats.length) % seats.length] as SeatParts;
@@ -335,6 +379,12 @@ export function makeSeatRing({ M, radius = 8.5, floor = 0.1, seed = 3, prepare =
   return {
     group,
     set,
+    title,
+    /** Takes every nameplate away (false) or brings them back; they ease, unless `atOnce`. */
+    show(on: boolean, atOnce = false): void {
+      plates = on;
+      for (const s of seats) s.plate?.fade(plateShows(s.spec.alive), atOnce);
+    },
     eliminate,
     get count() {
       return seats.length;
@@ -343,10 +393,15 @@ export function makeSeatRing({ M, radius = 8.5, floor = 0.1, seed = 3, prepare =
     middle,
     update(dt: number): void {
       for (const s of seats) {
+        s.plate?.update(dt);
         if (s.orb.group.visible) s.orb.update(dt);
         const p = plays.get(s);
         if (p) play(s, p, dt);
       }
+    },
+    /** Frees what a scene's own sweep of its meshes doesn't reach: the nameplates' textures. */
+    dispose(): void {
+      for (const s of seats) s.plate?.dispose();
     },
     /** Seat i's parts, e.g. to turn its orb's gaze. */
     seat: (i: number): SeatParts | undefined => seats[i],

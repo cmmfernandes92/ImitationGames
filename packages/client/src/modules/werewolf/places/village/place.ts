@@ -270,6 +270,7 @@ export function createVillage(ctx: PlaceContext, { seed = 7, light = "night", se
       }
     },
     dispose(): void {
+      ring.dispose();
       scene.traverse((o) => {
         const mesh = o as THREE.Mesh;
         mesh.geometry?.dispose();

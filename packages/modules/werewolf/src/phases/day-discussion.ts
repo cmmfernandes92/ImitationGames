@@ -6,7 +6,10 @@ import { RULE_SWITCHES } from "../domain/ruleset.ts";
 import { livingSeats } from "../domain/state.ts";
 import type { WerewolfPhase } from "./types.ts";
 
-/** WW1-DAY-1..4: bidding rounds; each round the single highest bidder speaks once, never twice in a row. */
+/**
+ * WW1-DAY-1..4: bidding rounds; each round the single highest bidder speaks once, never twice in a row.
+ * Bids, speech forms and confessionals never open to other seats, even after the match (WW1-END-6).
+ */
 export const dayDiscussion: WerewolfPhase = async (ctx) => {
   const conversationId = `r${ctx.round}:day-discussion`;
   const rounds = ctx.config.caps.discussionRounds;

@@ -1,8 +1,9 @@
 import * as THREE from "three";
 import type { SeatId } from "@ig/core/domain";
-import type { Effect } from "../../../director/beat.ts";
+import type { Effect, Title } from "../../../director/beat.ts";
 import type { Framing, PlaceFactory } from "../../../stage/place.ts";
 import { AMBIENCE } from "../ambience.ts";
+import { WEREWOLF_CAMERA } from "../camera.ts";
 import { createVillage } from "./village/place.ts";
 import { ELIMINATION_SECONDS } from "./village/seats.ts";
 
@@ -21,7 +22,12 @@ import { ELIMINATION_SECONDS } from "./village/seats.ts";
  *   light     day or night: the light turns slowly, with the whole
  *             village in view, and the beat holds on the result
  *   present   the seats still in the game; the rest already have their
- *             memorials
+ *             memorials. Played, nobody comes back; in a set it is the
+ *             whole truth, so a seek back revives seats (ADR 34)
+ *   title     the seat's nameplate, over its orb, takes its second line
+ *
+ * While the light turns there are no nameplates: the turn is a picture
+ * of the whole village, and they come back when it has been held.
  * ------------------------------------------------------------------ */
 
 /** Where the camera stands for a seat: over the well, at about an orb's height. */
@@ -41,13 +47,22 @@ const NEAR = { distance: 4.6, lift: 0.35, seconds: 6 };
 export const villagePlace: PlaceFactory = (ctx, cast) => {
   const index = new Map<SeatId, number>(cast.map((c, i) => [c.seat.seatId, i]));
   const alive = cast.map(() => true);
-  const specs = () => cast.map((c, i) => ({ look: c.look, alive: alive[i] ?? true }));
+  const titles = new Map<number, Title | null>();
+  const specs = () => cast.map((c, i) => ({ look: c.look, alive: alive[i] ?? true, name: c.seat.displayName, title: titles.get(i) ?? null }));
   const village = createVillage(ctx, { light: "night", seats: specs() });
   const ring = village.ring;
 
   let speaker: number | null = null;
   /** Who is turned to whom, where a beat has said so. */
   const looks = new Map<number, number | "camera">();
+  /** Seconds left of a turn of the light and its hold: the nameplates are away for that long. */
+  let turning = 0;
+  /** The turn is over, or something else is being shown: the nameplates come back. */
+  const platesBack = () => {
+    if (turning <= 0) return;
+    turning = 0;
+    ring.show(true);
+  };
   /** Where the camera is and which way it looks, as of the last frame: a turn is paced from there. */
   const eye = new THREE.Vector3(), heading = new THREE.Vector3(0, 0, -1);
 
@@ -57,9 +72,9 @@ export const villagePlace: PlaceFactory = (ctx, cast) => {
         let changed = false;
         cast.forEach((c, i) => {
           const here = effect.seats.includes(c.seat.seatId);
-          // nobody comes back; a seat that is leaving just now plays its leaving out
-          if (!here && alive[i]) {
-            alive[i] = false;
+          // in `set` (instant), `present` is the whole truth (seeking back revives seats); in `play`, nobody comes back
+          if (instant ? alive[i] !== here : !here && alive[i]) {
+            alive[i] = here;
             changed = true;
           }
         });
@@ -67,6 +82,8 @@ export const villagePlace: PlaceFactory = (ctx, cast) => {
         return 0;
       }
       case "speak":
+        // a seat taking the floor comes after the turn, however fast the clock is run
+        if (effect.seat !== null) platesBack();
         speaker = effect.seat === null ? null : (index.get(effect.seat) ?? null);
         looks.clear();
         return 0;
@@ -91,12 +108,25 @@ export const villagePlace: PlaceFactory = (ctx, cast) => {
         const to = effect.name === "night" ? "night" : "day";
         if (instant) {
           village.setLight(to);
+          turning = 0;
+          ring.show(true, true);
           return 0;
         }
         const turn = village.turnTo(to);
-        return turn > 0 ? turn + TURN_HOLD : 0;
+        if (turn <= 0) return 0;
+        turning = turn + TURN_HOLD;
+        ring.show(false);
+        return turning;
+      }
+      case "title": {
+        const i = index.get(effect.seat);
+        if (i === undefined) return 0;
+        titles.set(i, effect.title);
+        ring.title(i, effect.title);
+        return 0;
       }
       case "wake":
+      case "host":
         return 0;
     }
   }
@@ -107,12 +137,14 @@ export const villagePlace: PlaceFactory = (ctx, cast) => {
     get post() {
       return village.post;
     },
+    camera: WEREWOLF_CAMERA,
     ambience: AMBIENCE.village,
     frame(shot): Framing | undefined {
       // home is a long way from the well, between the houses: the camera goes there straight up the main street
       if ("name" in shot) return shot.name === "home" ? { ...village.home, time: village.turning ? TURN_GLIDE : 1.6, straight: true } : undefined;
       const i = index.get(shot.seat);
       if (i === undefined) return undefined;
+      platesBack(); // the camera is going to one seat: the turn is behind us
       const target = ring.focus(i);
       if (shot.near) {
         // the same angle as the usual shot of a seat, from the well, only closer and a little above the orb:
@@ -141,6 +173,8 @@ export const villagePlace: PlaceFactory = (ctx, cast) => {
         else if (speaker !== null) orb.lookAt(ring.focus(speaker));
         else orb.lookAt(ring.middle);
       }
+      if (turning > 0 && turning - dt <= 0) platesBack();
+      else if (turning > 0) turning -= dt;
       village.update({ dt });
     },
     dispose: () => village.dispose(),

@@ -55,8 +55,7 @@ describe("werewolf prompt kit schemas", () => {
 
   it("mirrors the Zod answer shapes but never asks for reasoning, is strict, and requires all keys but the optional speech fields", () => {
     for (const [kind, schema] of Object.entries(kit.answers)) {
-      // TODO(ADR 23): stale comment; thinking goes to telemetry only, and reasoning is just absent.
-      // reasoning is the model's own thinking summary, added by the AI agent (ADR 23)
+      // reasoning is for scripted and human seats only; an AI seat's schema has none (ADR 23)
       const shape = Object.keys((ANSWER_SCHEMAS as Record<string, { shape: object }>)[kind]!.shape).filter((k) => k !== "reasoning");
       const root = schema as unknown as Obj;
       expect(Object.keys(root.properties).sort(), kind).toEqual([...shape].sort());
@@ -211,5 +210,69 @@ describe("prompt wording (ADR 23)", () => {
     const request = confessional!.prompt.user.at(-1)!.text;
     expect(request).toContain("The other players can't hear this.");
     expect(request).toContain("Don't mention bids");
+  });
+
+  it("dates each puppetmaster direction by its round and night/day, and keeps old directions dated when a later day starts", async () => {
+    // Pin Akela as a wolf so Akela acts on night 1 and survives into day 1 (wolves never kill each other).
+    const seats = FAMOUS_WOLVES.map((s) => (s.seatId === "akela" ? { ...s, puppetmaster: "test-puppetmaster" } : s));
+    const config = parseConfig({ seatPins: { akela: "wolf" } });
+    const guidedKit = werewolfPromptKit(config, seats.map((s) => s.seatId));
+    const base = scriptedAgents(seats, "dated-dir");
+    const akelaPrompts: { round: number; phase: string; prompt: RenderedPrompt }[] = [];
+    const agents: Record<SeatId, Agent> = Object.fromEntries(
+      seats.map((seat) => {
+        const inner = base[seat.seatId]!;
+        if (seat.seatId !== "akela") return [seat.seatId, inner];
+        return [
+          seat.seatId,
+          {
+            async act(view, request) {
+              const started = [...view.events].reverse().find((e) => e.event.type === "phase_started")?.at;
+              if (started) akelaPrompts.push({ round: started.round, phase: started.phase, prompt: renderPrompt({ identity, kit: guidedKit, view, request }) });
+              return inner.act(view, request);
+            },
+          } satisfies Agent,
+        ];
+      }),
+    );
+
+    const asked = new Set<string>();
+    await runEpisode({
+      module: werewolf,
+      episodeId: "ep-dated-dir",
+      seed: "dated-dir",
+      config,
+      seats,
+      agents,
+      store: createMemoryEventStore(),
+      clock: { now: () => "2026-12-10T00:00:00.000Z" },
+      direction: async (seat, view) => {
+        if (seat !== "akela") return undefined;
+        const started = [...view.events].reverse().find((e) => e.event.type === "phase_started")?.event as { round: number; phase: string } | undefined;
+        if (!started) return undefined;
+        const when = started.phase === "night" ? "night" : "day";
+        const key = `${started.round}:${when}`;
+        if (asked.has(key)) return undefined;
+        asked.add(key);
+        if (key === "1:night") return "Pick someone quiet tonight.";
+        if (key === "1:day") return "Defend Fenrir softly.";
+        return undefined;
+      },
+    });
+
+    const night1 = akelaPrompts.find((p) => p.round === 1 && p.phase === "night");
+    const day1 = akelaPrompts.find((p) => p.round === 1 && p.phase === "day-discussion");
+    expect(night1).toBeDefined();
+    expect(day1).toBeDefined();
+
+    const night1Text = join(night1!.prompt.user);
+    const day1Text = join(day1!.prompt.user);
+
+    expect(night1Text).toContain('Your puppetmaster\'s direction for night 1: "Pick someone quiet tonight." It applies to that night only.');
+    // After day 1 starts, the night 1 direction still shows verbatim with night 1, alongside the new day 1 direction.
+    expect(day1Text).toContain('Your puppetmaster\'s direction for night 1: "Pick someone quiet tonight." It applies to that night only.');
+    expect(day1Text).toContain('Your puppetmaster\'s direction for day 1: "Defend Fenrir softly." It applies to that day only.');
+    // Prompt cache prefix stays intact across the phase transition.
+    expect(day1Text.startsWith(join(night1!.prompt.user.slice(0, -1)))).toBe(true);
   });
 });

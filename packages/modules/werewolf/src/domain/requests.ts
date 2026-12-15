@@ -1,13 +1,26 @@
 import { BID_MAX, BID_MIN, type CapPosition, type RequestSpec, type Schema, type SeatId } from "@ig/core/domain";
 import { z } from "zod";
 import { ROLE_IDS } from "./roles.ts";
+import { countWords, cutAtSentence } from "./words.ts";
 
 const MAX_TEXT = 1200;
+const RETRY_WORDS = 180;
 const MAX_REASONING = 4000;
 
 /** Written by scripted and human seats only; AI seats never get a reasoning field (ADR 23). */
 const reasoning = z.string().max(MAX_REASONING).optional();
-const spoken = z.string().trim().min(1).max(MAX_TEXT);
+/**
+ * The limit is never in the first request, where it would read as a target: a seat hears it only when its answer
+ * ran over. In words, because models can't count characters; 180 words stay within `MAX_TEXT`.
+ */
+const tooLong = (text: unknown) => `too long, at ${countWords(String(text))} words. Say it in at most ${RETRY_WORDS} words`;
+const spoken = z
+  .string()
+  .trim()
+  .min(1)
+  .max(MAX_TEXT, { error: (issue) => tooLong(issue.input) });
+/** An optional field some models fill with null instead of leaving it out. */
+const optional = <T extends z.ZodType>(field: T) => z.preprocess((value) => value ?? undefined, field.optional());
 const aside = z.string().max(MAX_TEXT);
 
 export const SPEECH_INTENTS = ["accuse", "defend", "claim", "question", "agree", "other"] as const;
@@ -17,14 +30,14 @@ const wolfMessageSchema = z.object({ reasoning, text: spoken });
 const jesterPlanSchema = z.object({ reasoning, text: spoken });
 const nightActionSchema = z.object({ reasoning, target: z.string(), aside });
 /** `confessional`: the seat asks for a confessional before its speech (ADR 23). Human seats never ask. */
-const bidSchema = z.object({ bid: z.number().int().min(BID_MIN).max(BID_MAX), reason: z.string().max(MAX_TEXT), confessional: z.boolean().optional() });
+const bidSchema = z.object({ bid: z.number().int().min(BID_MIN).max(BID_MAX), reason: z.string().max(MAX_TEXT), confessional: optional(z.boolean()) });
 const confessionalSchema = z.object({ text: spoken });
 const speechSchema = z.object({
   reasoning,
   intent: z.enum(SPEECH_INTENTS),
-  accusing: z.string().optional(),
+  accusing: optional(z.string()),
   mentions: z.array(z.string()).max(32),
-  claimedRole: z.enum(ROLE_IDS).optional(),
+  claimedRole: optional(z.enum(ROLE_IDS)),
   text: spoken,
 });
 const voteSchema = z.object({ reasoning, target: z.string(), text: spoken });
@@ -72,16 +85,29 @@ function constrained<A>(base: z.ZodType<A>, check: (answer: A) => Issue[]): Sche
   };
 }
 
+/** A spoken request's checks: on the repair attempt a text that is still too long is cut at its last full sentence. */
+function spokenChecks<A>(schema: Schema<A>): Pick<RequestSpec<A>, "schema" | "repairSchema"> {
+  return {
+    schema,
+    repairSchema: {
+      safeParse(input) {
+        const text = (input as { text?: unknown } | null | undefined)?.text;
+        return schema.safeParse(typeof text === "string" ? { ...(input as object), text: cutAtSentence(text, MAX_TEXT) } : input);
+      },
+    },
+  };
+}
+
 const offered = (options: readonly SeatId[], field: string, value: string | undefined): Issue[] =>
   value === undefined || options.includes(value) ? [] : [{ path: [field], message: "must be one of the offered options" }];
 
 /** WW1-JESTER-2 */
 export function jesterPlanRequest(): RequestSpec<JesterPlanAnswer> {
-  return { kind: "jester-plan", schema: jesterPlanSchema, fallback: () => ({ reasoning: "", text: "…" }) };
+  return { kind: "jester-plan", ...spokenChecks(jesterPlanSchema), fallback: () => ({ reasoning: "", text: "…" }) };
 }
 
 export function wolfMessageRequest(cap: CapPosition): RequestSpec<WolfMessageAnswer> {
-  return { kind: "wolf-message", schema: wolfMessageSchema, cap, fallback: () => ({ reasoning: "", text: "…" }) };
+  return { kind: "wolf-message", ...spokenChecks(wolfMessageSchema), cap, fallback: () => ({ reasoning: "", text: "…" }) };
 }
 
 /** WW1-NIGHT-3 */
@@ -124,7 +150,7 @@ export function bidRequest(cap: CapPosition): RequestSpec<BidAnswer> {
  * shown: the phase skips the confessional if the seat couldn't answer.
  */
 export function confessionalRequest(): RequestSpec<ConfessionalAnswer> {
-  return { kind: "confessional", schema: confessionalSchema, fallback: () => ({ text: "…" }) };
+  return { kind: "confessional", ...spokenChecks(confessionalSchema), fallback: () => ({ text: "…" }) };
 }
 
 /** WW1-DAY-4: a form plus the spoken text. `others` are the seats a speaker may accuse. */
@@ -135,10 +161,12 @@ export function speechRequest(
 ): RequestSpec<SpeechAnswer> {
   return {
     kind: "speech",
-    schema: constrained(speechSchema, (a) => [
-      ...offered(others, "accusing", a.accusing),
-      ...a.mentions.flatMap((m, i) => offered(seats, `mentions.${i}`, m)),
-    ]),
+    ...spokenChecks(
+      constrained(speechSchema, (a) => [
+        ...offered(others, "accusing", a.accusing),
+        ...a.mentions.flatMap((m, i) => offered(seats, `mentions.${i}`, m)),
+      ]),
+    ),
     ...(cap ? { cap } : {}),
     fallback: () => ({ reasoning: "", intent: "other", mentions: [], text: "…" }),
   };
@@ -152,7 +180,7 @@ export function voteRequest(targets: readonly SeatId[]): RequestSpec<VoteAnswer>
   const options = [...targets, NOBODY];
   return {
     kind: "vote",
-    schema: constrained(voteSchema, (a) => offered(options, "target", a.target)),
+    ...spokenChecks(constrained(voteSchema, (a) => offered(options, "target", a.target))),
     options,
     // A vote that can't be answered is a vote for nobody, never a random player (docs/games/werewolf/design.md).
     // Night actions keep a random target: the rules require one.
@@ -162,5 +190,5 @@ export function voteRequest(targets: readonly SeatId[]): RequestSpec<VoteAnswer>
 
 /** WW1-LAST-1 */
 export function lastWordsRequest(): RequestSpec<LastWordsAnswer> {
-  return { kind: "last-words", schema: lastWordsSchema, fallback: () => ({ reasoning: "", text: "…" }) };
+  return { kind: "last-words", ...spokenChecks(lastWordsSchema), fallback: () => ({ reasoning: "", text: "…" }) };
 }

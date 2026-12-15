@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { Beat } from "../src/director/beat.ts";
 import { PLACES, presentWerewolf } from "../src/modules/werewolf/presenter.ts";
 import { applyToScreen, initialScreen } from "../src/modules/werewolf/state.ts";
+import { ROLE_TITLES } from "../src/modules/werewolf/titles.ts";
 
 const WITH_JESTER = { roleMix: { wolf: 2, seer: 1, doctor: 1, jester: 1, villager: 3 } };
 
@@ -154,6 +155,38 @@ describe("the Werewolf presenter", () => {
     }
     expect(checked).toBeGreaterThan(0);
     expect(spoke).toBeGreaterThan(0);
+  });
+
+  it("titles every nameplate with its role for the spectator: in the wolves' circle, in a role's own place, and for the whole village at the first dawn", async () => {
+    const events = await match("a");
+    const roles = Object.fromEntries(events.flatMap((e) => { const ev = e.event as WerewolfEvent; return ev.type === "role_assigned" ? [[ev.seat, ev.role]] : []; }));
+    const shown = present(events);
+    const titlesOf = (p: (typeof shown)[number]) => p.beats.flatMap((b) => b.effects ?? []).filter((e) => e.type === "title");
+    // the wolves' circle: every wolf there, and nobody else
+    const meeting = shown.find((p) => typeOf(p.envelope) === "wolf_pick")!;
+    expect(titlesOf(meeting).length).toBeGreaterThan(0);
+    for (const t of titlesOf(meeting)) expect(t).toEqual({ type: "title", seat: t.seat, title: ROLE_TITLES.wolf });
+    // a role's own place: the one who lives there
+    const check = shown.find((p) => typeOf(p.envelope) === "seer_check")!;
+    const checked = check.envelope.event as WerewolfEvent;
+    expect(titlesOf(check)).toEqual([{ type: "title", seat: checked.type === "seer_check" ? checked.seer : "", title: ROLE_TITLES.seer }]);
+    // the first dawn: the whole village, each seat with the role it was dealt
+    const dawn = shown.find((p) => { const ev = p.envelope.event as { type: string; phase?: string }; return ev.type === "phase_started" && ev.phase === "dawn"; })!;
+    expect(titlesOf(dawn)).toHaveLength(FAMOUS_WOLVES.length);
+    for (const t of titlesOf(dawn)) expect(t.title).toBe(ROLE_TITLES[roles[t.seat] as keyof typeof ROLE_TITLES]);
+  });
+
+  it("titles only a seat's own nameplate on that seat's screen, until the roles are revealed: then everyone's (principle 3)", async () => {
+    for (const seed of SEEDS.slice(0, 4)) {
+      const events = await match(seed);
+      for (const seat of FAMOUS_WOLVES) {
+        const shown = present(events, { kind: "seat", seat: seat.seatId });
+        const end = shown.findIndex((p) => typeOf(p.envelope) === "roles_revealed");
+        const titles = (from: number, to?: number) => shown.slice(from, to).flatMap((p) => p.beats).flatMap((b) => b.effects ?? []).filter((e) => e.type === "title");
+        for (const t of titles(0, end < 0 ? undefined : end)) expect(t.seat).toBe(seat.seatId);
+        if (end >= 0) expect(new Set(titles(end, end + 1).map((t) => t.seat)).size).toBe(FAMOUS_WOLVES.length);
+      }
+    }
   });
 
   it("a villager's screen never shows the wolves' meeting, the seer's house or anyone's role before the end (principle 3)", async () => {

@@ -52,6 +52,34 @@ describe("request schemas (ADR 8)", () => {
     expect(ok(schema, { ...base, claimedRole: "mayor" })).toBe(false);
   });
 
+  it("takes null as a field left out", () => {
+    const speech = speechRequest(["a", "b"], ["b"]).schema.safeParse({ intent: "other", mentions: [], text: "Hm.", accusing: null, claimedRole: null });
+    expect(speech).toMatchObject({ success: true, data: { intent: "other", text: "Hm." } });
+    expect(ok(bidRequest(cap).schema, { bid: 1, reason: "", confessional: null })).toBe(true);
+  });
+
+  it("tells a seat the limit only once it ran over, in words", () => {
+    const parsed = lastWordsRequest().schema.safeParse({ text: "word ".repeat(300) });
+    expect(parsed.success).toBe(false);
+    expect(JSON.stringify((parsed as unknown as { error: { issues: unknown } }).error.issues)).toContain("too long, at 300 words. Say it in at most 180 words");
+  });
+
+  it("cuts a repaired text that is still too long at its last full sentence, and checks the rest as usual", () => {
+    const { schema, repairSchema } = speechRequest(["a", "b"], ["b"]);
+    const sentence = "This sentence is exactly fifty characters in length. ";
+    const long = { intent: "other", mentions: ["b"], text: sentence.repeat(40) };
+    expect(ok(schema, long)).toBe(false);
+    const mended = repairSchema!.safeParse(long);
+    const text = mended.success ? mended.data.text : "";
+    expect(text.length).toBeLessThanOrEqual(1200);
+    expect(text.length).toBeGreaterThan(1100);
+    expect(text.endsWith("length.")).toBe(true);
+    expect(ok(repairSchema!, { ...long, mentions: ["z"] })).toBe(false);
+    expect(ok(repairSchema!, { ...long, text: "" })).toBe(false);
+    const oneSentence = repairSchema!.safeParse({ ...long, text: "word ".repeat(400) });
+    expect(oneSentence.success && oneSentence.data.text.length <= 1200 && oneSentence.data.text.endsWith("word…")).toBe(true);
+  });
+
   it("every fallback is itself a valid answer", () => {
     const options = ["a", "b"];
     const specs = [

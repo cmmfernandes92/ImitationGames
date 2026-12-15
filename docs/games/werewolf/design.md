@@ -2,7 +2,7 @@
 
 What Werewolf is in Imitation Games, how a [match](../../glossary.md#match) runs, and why its rules are as they are. The rule texts themselves, with their IDs (WW1-…), live in code and are the reference: [`ruleset.ts`](../../../packages/modules/werewolf/src/domain/ruleset.ts) holds every rule and every rule switch; the [players](../../glossary.md#player) read them through [`rules-text.ts`](../../../packages/modules/werewolf/src/rules-text.ts). This document never restates a rule's wording; it explains it. The [caps](../../glossary.md#cap) and the default [role](glossary.md#role) mix are in [`config.ts`](../../../packages/modules/werewolf/src/domain/config.ts).
 
-The [ruleset version](../../glossary.md#ruleset-version) is **`werewolf-v1`**.
+The [ruleset version](../../glossary.md#ruleset-version) is **`werewolf-v3`**. It adds what [opens after the episode](../../glossary.md#opens-after-the-episode) ([ADR 27](../../architecture/adr/0027-what-opens-after-an-episode.md)) to the rules of `werewolf-v1`; play is unchanged.
 
 ## Roles and teams
 
@@ -34,7 +34,7 @@ flowchart TD
   last --> next
 ```
 
-**The [ending](../../glossary.md#ending) check runs after every [event](../../glossary.md#event)**, so a death ends the match the moment it happens, in whatever phase: the rest of that phase never runs. An exile that ends the match has no last words.
+**The [ending](../../glossary.md#ending) check runs after every [event](../../glossary.md#event)**, so a death ends the match the [moment](../../glossary.md#moment) it happens, in whatever phase: the rest of that phase never runs. An exile that ends the match has no last words.
 
 ```mermaid
 flowchart TD
@@ -143,6 +143,12 @@ The first all-Haiku test matches went to the wolves five times out of six, and t
 - **An optional jester.** An exiled jester wins alone and ends the match at once; a jester killed at night has lost, and its team is revealed as "jester". It has no night action; it counts as a non-wolf for the wolves' parity but doesn't share the village's win; its win is checked before any other ending; it may claim any role. It makes our numbers comparable with the 2026 *Triadic Werewolf* study.
 - **The jester's first-night plan.** That moment and the [wolf meeting](glossary.md#wolf-meeting) are the audience's reveal: the match shows no cast or role list. The jester reads its plan back in later turns. It is its own [request](../../glossary.md#request) and event, neither an aside nor a night action.
 
+## What opens after the match
+
+Once the match is over, a [contestant](../../glossary.md#contestant)'s record shows what its seat saw, plus every event that [opens after the episode](../../glossary.md#opens-after-the-episode) ([ADR 27](../../architecture/adr/0027-what-opens-after-an-episode.md)). Werewolf opens its private moves, the deal and the night, because they only mattered while the game was being played, and they are what a player most needs to learn from it: who the wolves were, what they planned, who the seer checked, whom the doctor saved. What a seat said only to the audience (confessionals, asides) or only to the developers and analysts (bids, speech [forms](../../glossary.md#form)) never opens. The list, event by event, is the "After the match" column in the [domain model](domain-model.md#events-and-who-sees-them). Rule WW1-END-6 tells the players; the labels of the opened fields say "during the match", and the others keep "never".
+
+A seat reads an event it saw during play in the same words as in its prompts. One it only sees after the match names every player and never says "you", even when it is about that seat (the doctor reads that "Ghost's [protection](glossary.md#protection) saved Lupin"). The record ends with the [role reveal](glossary.md#role-reveal), the ending, and a result line saying whether the seat won.
+
 ## Confessionals
 
 A [confessional](../../glossary.md#confessional) is a seat's private word to the audience about its strategy (glossary; the cross-cutting rules are in ADR 23). Where it sits in the day discussion is in the conversation loop above. In Werewolf:
@@ -165,7 +171,13 @@ Rule WW1-DAY-5 is the players' version.
 
 ## When a seat can't answer
 
-The runner repairs an invalid answer once, then takes the request's fallback (ADR 8). A fallback picks the most neutral answer the rules allow:
+The runner repairs an invalid answer once, then takes the request's fallback (ADR 8). Anything spoken has a length limit, handled so that few words are lost to a fallback:
+
+- **The first request never states the limit,** because a stated limit reads as a target. Before this rule, speeches ran a median of 123 words and 19 of 257 went over.
+- **A player that ran over is told the limit, in words,** when it is asked again.
+- **If the second answer is still too long, it is cut** at its last full sentence and used.
+
+A fallback picks the most neutral answer the rules allow:
 
 - **A vote** becomes a vote for nobody, so a failed call can never exile anyone.
 - **A night action** still takes a random target from its options, because the rules require one: the wolves' kill can't be skipped, and the seer and the doctor must pick.

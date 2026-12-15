@@ -64,7 +64,7 @@ export function makePlumes(points: readonly THREE.Vector3[], fog: HeightFog, { h
         float body = 1.0 - smoothstep(0.1, 0.9, side + (n - 0.5) * 1.2);
         // dense at the mouth, tearing into wisps as it rises
         float wisp = smoothstep(0.45 + 0.15 * t, 0.75, n + (1.0 - t) * 0.3);
-        float a = body * wisp * smoothstep(0.0, 0.05, t) * pow(1.0 - t, 1.6);
+        float a = body * wisp * smoothstep(0.0, 0.05, t) * pow(max(1.0 - t, 0.0), 1.6); // (t can run past 1 under MSAA: no negative base)
         vec3 ray = vWorld - cameraPosition;
         float d = length(ray);
         vec3 rd = ray / d;

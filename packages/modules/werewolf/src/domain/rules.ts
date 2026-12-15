@@ -27,7 +27,10 @@ export interface WerewolfOutcome {
   readonly reason: string;
 }
 
-/** WW1-SETUP-1..3: deal roles from the seed, honouring pins, and tell each seat (and the wolves) privately. */
+/**
+ * WW1-SETUP-1..3: deal roles from the seed, honouring pins, and tell each seat (and the wolves) privately.
+ * Both open after the match (WW1-END-6, ADR 27).
+ */
 export function setup(config: WerewolfConfig, seats: readonly Seat[], rng: Rng): Emission<WerewolfEvent>[] {
   if (seats.some((s) => s.seatId === NOBODY)) throw new Error(`"${NOBODY}" is reserved for the vote for nobody and can't be a seat id`);
   const mix = config.roleMix;
@@ -63,11 +66,11 @@ export function setup(config: WerewolfConfig, seats: readonly Seat[], rng: Rng):
     const role = roles.get(seat.seatId) as RoleId;
     return {
       event: { type: "role_assigned", seat: seat.seatId, role, team: teamOf(role) },
-      audience: onlySeats([seat.seatId], { spectator: true }),
+      audience: onlySeats([seat.seatId], { spectator: true, opensAfterEpisode: true }),
     };
   });
   const wolves = seats.filter((s) => roles.get(s.seatId) === "wolf").map((s) => s.seatId);
-  emissions.push({ event: { type: "wolf_pack", wolves }, audience: onlySeats(wolves, { spectator: true }) });
+  emissions.push({ event: { type: "wolf_pack", wolves }, audience: onlySeats(wolves, { spectator: true, opensAfterEpisode: true }) });
   return emissions;
 }
 

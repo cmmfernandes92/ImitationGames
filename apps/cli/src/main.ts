@@ -9,31 +9,37 @@
  *                                         or never with --budget none; --effort low…max sets thinking effort)
  *   --jester                              any match: put a jester in the mix (2 wolves, seer, doctor, jester, 3 villagers)
  *   --rounds <n>                          any match: bidding rounds per day discussion, so n speeches a day (default 3)
- *   --notes <dir>                         Haiku matches: load <dir>/<seat id>.md into that player's prompt as its pinned notes
- *   --human <seat id>                     Haiku matches: you play that seat in the terminal and see only what it sees
- *   --guide <seat id>                     Haiku matches: that seat stays Claude Haiku, but you give it a direction at the
- *                                         start of each night and day, and see only what it sees (one of --human/--guide)
+ *   --canon                               real-model matches: the match counts for memory from the start (ADR 11); refused unless
+ *                                         every AI contestant has recorded consent, every person is known (and not a test person on real DBs),
+ *                                         one seat each and no --minds
+ *   --aftermath                           any stored match (not --memory): its aftermath follows, everyone once in turn (ADR 28)
+ *   --notebook-db <file>                  real-model matches: the Memory DB to load each contestant's mind from (default data/memory.db)
+ *   --minds <dir>                         real-model matches, playtests only: load <dir>/<seat id>.md as that player's mind instead
+ *   --human <person id>                   real-model matches: that person plays as themselves (under their own name) from the terminal
+ *                                         and sees only what their seat sees. Adds one seat in --players, or replaces one Haiku seat in --cast haiku.
+ *   --guide <seat id>=<person id>         real-model matches: that AI seat keeps its model, name and mind, while that person gives it a
+ *                                         direction at the start of each night and day, seeing only what it sees (one of --human/--guide)
  *   --role <seat id>=<role>               any match, repeatable: fix that seat's role, e.g. --role haiku-3=jester
  *                                         (a jester turns on --jester). Players are told some roles were fixed, not which.
- *   --players <model>[:<effort>],…        a match of 8 different models, each seat named by its model's alias (GPT Sol,
+ *   --players <model>[:<effort>],…        a match of named models, each seat named by its model's alias (GPT Sol,
  *                                         Claude Opus, Gemini Carbon…), e.g. --players claude-opus-5-5,gpt-6.2-sol,… The
- *                                         players know who is who. --human/--guide/--role take the seat ids (gptsol…).
+ *                                         players know who is who. A model listed twice plays two seats, numbered
+ *                                         ("Claude Haiku 1", "Claude Haiku 2"). 8 players by default (including --human); any other number needs
+ *                                         --wolves. --guide and --role take the seat ids (gptsol…).
+ *   --wolves <n>                          --players matches: how many wolves; the rest are a seer, a doctor, a jester if
+ *                                         --jester, and villagers (for example 11 players: --wolves 3)
  *   --seat <seat id>=<model id>[:<effort>] Haiku matches, repeatable: another model plays that seat instead, e.g.
  *                                         --seat haiku-3=gemini-4-carbon, haiku-5=gpt-6.1-terra or haiku-7=deepseek-v4-pro
- *                                         (needs GEMINI_API_KEY, OPENAI_API_KEY or DEEPSEEK_API_KEY in .env). The seat keeps
+ *                                         (needs GEMINI_API_KEY, OPENAI_API_KEY, DEEPSEEK_API_KEY or KIMI_API_KEY in .env). The seat keeps
  *                                         its name; players are told which models are at the table, not which seat.
  */
 import { randomBytes } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { createAIAgent, isVisibleTo, matchLog, matchLogLine, runEpisode, seatNames, type SeatNames } from "@ig/core/application";
-import type { EventEnvelope, ModelBinding, ModelEffort, Seat, SeatId, SeatView } from "@ig/core/domain";
-import type { Agent, Clock, EventStore, ModelCallTelemetry, ModelProvider, RequestTelemetry, Telemetry } from "@ig/core/ports";
-import { createAnthropicProvider } from "@ig/adapters/anthropic-provider";
-import { createGeminiProvider } from "@ig/adapters/gemini-provider";
-import { createOpenAIProvider } from "@ig/adapters/openai-provider";
-import { createDeepSeekProvider } from "@ig/adapters/deepseek-provider";
+import type { EventStore as AftermathStore } from "@ig/core/ports";
+import { runAftermath } from "./town-hall-run.ts";
+import { createAIAgent, matchLog, runEpisode, seatNames } from "@ig/core/application";
+import type { ModelBinding, ModelEffort, Seat, SeatId, SeatView } from "@ig/core/domain";
+import type { Agent, Clock, EventStore, ModelProvider } from "@ig/core/ports";
 import { writeMatchLog } from "@ig/adapters/match-log-file";
 import { createMemoryEventStore } from "@ig/adapters/memory-event-store";
 import { createSqliteEventStore } from "@ig/adapters/sqlite-event-store";
@@ -42,8 +48,14 @@ import { parseConfig, ROLE_IDS, werewolf, type WerewolfOutcome } from "@ig/werew
 import { describeWerewolfEvent } from "@ig/werewolf/presentation";
 import { werewolfPromptKit } from "@ig/werewolf/prompt";
 import { FAMOUS_WOLVES, scriptedAgents } from "@ig/werewolf/scripted";
+import { haikuCastNote, listed, mixedCastNote, namedCastNote } from "./cast-note.ts";
 import { createTerminalHumanAgent } from "./human.ts";
+import { MAX_OUTPUT_TOKENS, budgetLabel, createProviders, loadEnv, parseBudget, spendCap, spendReport } from "./model-run.ts";
+import { EFFORTS, SEAT_MODELS, modelSpec, numberedAliases, seatIdOf } from "./seat-models.ts";
+import { assertCanon, DEFAULT_NOTEBOOK_DB, loadMinds } from "./memory-setup.ts";
+import { personFor, type Person } from "./people.ts";
 import { createTerminalInput } from "./terminal-input.ts";
+import { createTerminalView, formatStartLines } from "./terminal-view.ts";
 
 const { values } = parseArgs({
   options: {
@@ -58,16 +70,32 @@ const { values } = parseArgs({
     quiet: { type: "boolean", default: false },
     jester: { type: "boolean", default: false },
     notes: { type: "string" },
+    minds: { type: "string" },
+    canon: { type: "boolean", default: false },
+    aftermath: { type: "boolean", default: false },
+    "notebook-db": { type: "string", default: DEFAULT_NOTEBOOK_DB },
     human: { type: "string" },
     guide: { type: "string" },
     role: { type: "string", multiple: true },
     seat: { type: "string", multiple: true },
     players: { type: "string" },
     rounds: { type: "string" },
+    wolves: { type: "string" },
   },
 });
 
 const clock: Clock = { now: () => new Date().toISOString() };
+
+/** --aftermath: the match just played gets its aftermath, everyone once in turn (ADR 28). Then the store closes. */
+async function afterMatch(matchId: string, sqlite: (AftermathStore & { close(): void }) | undefined, budgetUsd: number): Promise<void> {
+  try {
+    // The aftermath loads the same minds as the match: from the Memory DB, or the same --minds files.
+    if (values.aftermath && sqlite) await runAftermath(matchId, { store: sqlite, db: values.db, notebookDb: values["notebook-db"], mindsDir: values.minds, logs: values.logs, budgetUsd, quiet: values.quiet, clock });
+  } finally {
+    sqlite?.close();
+  }
+}
+if (values.aftermath && values.memory) throw new Error("--aftermath needs the stored match: drop --memory");
 const seed = values.seed ?? randomBytes(4).toString("hex");
 /** Seat pins from --role seat=role (ADR 22). */
 const seatPins: Record<string, string> = Object.fromEntries(
@@ -108,17 +136,15 @@ async function single(seed: string): Promise<void> {
   });
   const ms = performance.now() - started;
   const logPath = writeMatchLog(values.logs, result.events, describeWerewolfEvent);
-  sqlite?.close();
 
   if (!values.quiet) console.log(matchLog(result.events, describeWerewolfEvent).join("\n"));
   console.log(
     `\n${episodeId}: ${summarise(result.ending)} · ${result.events.length} events in ${ms.toFixed(0)} ms` +
       `\ntxt log: ${logPath}${sqlite ? `\nmatch db: ${values.db}` : ""}`,
   );
+  await afterMatch(episodeId, sqlite, Number.POSITIVE_INFINITY);
   if (result.ending.kind === "aborted") process.exitCode = 1;
 }
-
-const EFFORTS: readonly ModelEffort[] = ["low", "medium", "high", "xhigh", "max"];
 
 /** Claude Haiku 5.5 in all eight seats, at the model's default effort unless one is given. */
 function haikuSeats(effort: ModelEffort | undefined): readonly Seat[] {
@@ -132,79 +158,35 @@ function haikuSeats(effort: ModelEffort | undefined): readonly Seat[] {
   }));
 }
 /**
- * Models a seat can be given: the name each one is told it is, the alias its seat carries in a
- * --players match (no numbers, no dashes), its provider, contestant and maker.
- */
-interface SeatModel {
-  readonly name: string;
-  readonly alias: string;
-  readonly provider: "anthropic" | "gemini" | "openai" | "deepseek";
-  readonly contestantId: string;
-  readonly maker: string;
-  /**
-   * The effort this model plays at unless its seat says otherwise (ADR 25). Set for heavy thinkers: their
-   * thinking is never shown (ADR 23), and at their default DeepSeek V4 Pro can think for minutes
-   * or run out of room (docs/models.md).
-   */
-  readonly effort?: ModelEffort;
-}
-const claude = (name: string, alias: string, contestantId: string, effort?: ModelEffort): SeatModel => ({ name, alias, provider: "anthropic", contestantId, maker: "Anthropic", ...(effort ? { effort } : {}) });
-const google = (name: string, alias: string, effort?: ModelEffort): SeatModel => ({ name, alias, provider: "gemini", contestantId: "gemini", maker: "Google", ...(effort ? { effort } : {}) });
-const openai = (name: string, alias: string, effort?: ModelEffort): SeatModel => ({ name, alias, provider: "openai", contestantId: "chatgpt", maker: "OpenAI", ...(effort ? { effort } : {}) });
-const deepseek = (name: string, alias: string, effort?: ModelEffort): SeatModel => ({ name, alias, provider: "deepseek", contestantId: "deepseek", maker: "DeepSeek", ...(effort ? { effort } : {}) });
-const SEAT_MODELS: Readonly<Record<string, SeatModel>> = {
-  "claude-fable-5-2": claude("Claude Fable 5.2", "Claude Fable", "fable", "low"),
-  "claude-opus-5-5": claude("Claude Opus 5.5", "Claude Opus", "opus"),
-  "claude-sonnet-5-5": claude("Claude Sonnet 5.5", "Claude Sonnet", "sonnet"),
-  "claude-haiku-5-5": claude("Claude Haiku 5.5", "Claude Haiku", "haiku"),
-  "gemini-4-carbon": google("Gemini 4 Carbon", "Gemini Carbon", "low"),
-  "gemini-4-argon": google("Gemini 4 Argon", "Gemini Argon", "low"),
-  "gemini-4-neon": google("Gemini 4 Neon", "Gemini Neon", "low"),
-  "gemini-4-hydrogen": google("Gemini 4 Hydrogen", "Gemini Hydrogen", "low"),
-  "gemini-3.8-flash": google("Gemini 3.8 Flash", "Gemini Flash"),
-  "gemini-3.5-flash-lite": google("Gemini 3.5 Flash-Lite", "Gemini Flash Lite"),
-  "gpt-6.2-astra": openai("GPT-6.2 Astra", "GPT Astra", "low"),
-  "gpt-6.2-sol": openai("GPT-6.2 Sol", "GPT Sol"),
-  "gpt-6.1-terra": openai("GPT-6.1 Terra", "GPT Terra"),
-  "gpt-6-luna": openai("GPT-6 Luna", "GPT Luna"),
-  "deepseek-v4-pro": deepseek("DeepSeek V4 Pro", "DeepSeek Pro", "low"),
-  "deepseek-flash": deepseek("DeepSeek Flash", "DeepSeek Flash"),
-};
-
-/** A seat id from an alias: lower case, no spaces, no dashes ("GPT Sol" → "gptsol"). */
-const seatIdOf = (alias: string) => alias.toLowerCase().replace(/[^a-z0-9]/g, "");
-
-/**
  * --players m1,m2,…: one seat per model, all different, each seat named by its model's alias
  * ("GPT Sol", "Claude Opus"). A model may carry its own effort: deepseek-v4-pro:high. The players
  * know who is who: every name is the model playing it.
  */
 function playerSeats(list: string, matchEffort: ModelEffort | undefined): Seat[] {
   const entries = list.split(",").map((e) => e.trim()).filter(Boolean);
-  const seats = entries.map((entry): Seat => {
-    const [model, effort] = entry.split(":");
-    const m = model ? SEAT_MODELS[model] : undefined;
-    if (!model || !m) throw new Error(`--players ${entry}: models are ${Object.keys(SEAT_MODELS).join(", ")}`);
-    if (effort !== undefined && !EFFORTS.includes(effort as ModelEffort)) throw new Error(`--players ${entry}: effort must be one of ${EFFORTS.join(", ")}`);
-    const chosen = (effort as ModelEffort | undefined) ?? m.effort ?? matchEffort;
-    return { seatId: seatIdOf(m.alias), contestantId: m.contestantId, displayName: m.alias, agentKind: "ai", binding: { provider: m.provider, model, ...(chosen ? { effort: chosen } : {}) } };
+  const specs = entries.map((entry) => modelSpec(entry, `--players ${entry}`));
+  // A model listed twice plays two seats, numbered, as in the Hunger Games ("Claude Haiku 1", "Claude Haiku 2").
+  const names = numberedAliases(specs.map((s) => s.seatModel));
+  const seats = specs.map(({ model, seatModel: m, effort }, i): Seat => {
+    const chosen = effort ?? m.effort ?? matchEffort;
+    const name = names[i] as string;
+    return { seatId: seatIdOf(name), contestantId: m.contestantId, displayName: name, agentKind: "ai", binding: { provider: m.provider, model, ...(chosen ? { effort: chosen } : {}) } };
   });
-  const ids = seats.map((s) => s.seatId);
-  const twice = ids.find((id, i) => ids.indexOf(id) !== i);
-  if (twice) throw new Error(`--players: ${seats.find((s) => s.seatId === twice)!.displayName} is listed twice; every player is a different model`);
-  if (seats.length !== 8) throw new Error(`--players: Werewolf seats 8 players; ${seats.length} given`);
   return seats;
 }
 
-/** Who is at the table, for a --players match: every name is its model (ADR 22's disclosure). */
-function namedCastNote(seats: readonly Seat[], humanSeat: string | undefined, guidedSeat: string | undefined): string {
-  const ai = seats.flatMap((s) => {
-    const m = s.binding ? SEAT_MODELS[s.binding.model] : undefined;
-    return m ? [`${m.alias} is ${m.name} (by ${m.maker})`] : [];
-  });
-  const human = humanSeat ? " One of these names is played by a human instead of its model." : "";
-  const guided = guidedSeat ? " One of the players is guided by a human director, who gives it a direction at the start of each night and each day." : "";
-  return `In this match every player is a different AI model, playing as itself, and each player's name is its model: ${listed(ai)}.${human}${guided} Each player has their own secret role and sees only their own game log.`;
+/**
+ * --wolves n: the role mix for a named cast of any size: n wolves, a seer, a doctor, a jester with --jester, and the
+ * rest villagers. Absent: the module's default mix (or the jester mix), which seats 8.
+ */
+function roleMixFor(players: number): Record<string, unknown> {
+  if (values.wolves === undefined) return {};
+  const wolves = Number(values.wolves);
+  const jester = withJester ? 1 : 0;
+  const villagers = players - wolves - 2 - jester;
+  if (!Number.isInteger(wolves) || wolves < 1) throw new Error("--wolves needs a whole number of 1 or more");
+  if (villagers < 1) throw new Error(`--wolves ${wolves}: ${players} players leave no villagers after the wolves, seer, doctor${jester ? " and jester" : ""}`);
+  return { roleMix: { wolf: wolves, seer: 1, doctor: 1, jester, villager: villagers } };
 }
 
 /**
@@ -215,11 +197,9 @@ function seatModels(pairs: readonly string[] | undefined): Record<SeatId, { mode
   return Object.fromEntries(
     (pairs ?? []).map((pair) => {
       const [seatId, spec] = pair.split("=");
-      const [model, effort] = (spec ?? "").split(":");
-      if (!seatId || !model) throw new Error(`--seat ${pair}: use <seat id>=<model id>[:<effort>], e.g. haiku-3=gemini-4-carbon or haiku-3=deepseek-v4-pro:high`);
-      if (!SEAT_MODELS[model]) throw new Error(`--seat ${pair}: models are ${Object.keys(SEAT_MODELS).join(", ")}`);
-      if (effort !== undefined && !EFFORTS.includes(effort as ModelEffort)) throw new Error(`--seat ${pair}: effort must be one of ${EFFORTS.join(", ")}`);
-      return [seatId, { model, ...(effort ? { effort: effort as ModelEffort } : {}) }];
+      if (!seatId || !spec?.split(":")[0]) throw new Error(`--seat ${pair}: use <seat id>=<model id>[:<effort>], e.g. haiku-3=gemini-4-carbon or haiku-3=deepseek-v4-pro:high`);
+      const { model, effort } = modelSpec(spec, `--seat ${pair}`);
+      return [seatId, { model, ...(effort ? { effort } : {}) }];
     }),
   );
 }
@@ -231,144 +211,98 @@ function seatFor(seat: Seat, chosen: { model: string; effort?: ModelEffort }, ma
   return { ...seat, contestantId: m.contestantId, binding: { provider: m.provider, model: chosen.model, ...(effort ? { effort } : {}) } };
 }
 
-/** "a, b and c" */
-const listed = (items: readonly string[]) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`);
-const counted = (n: number) => ["no", "one", "two", "three", "four", "five", "six", "seven", "eight"][n] ?? String(n);
-
-/** Who is at the table, for a match with --seat: every model is named, no seat is (ADR 22). */
-function mixedCastNote(seats: readonly Seat[], guidedSeat: string | undefined): string {
-  const humans = seats.filter((s) => s.agentKind === "human").length;
-  const haikus = seats.filter((s) => s.binding?.model === "claude-haiku-5-5").length;
-  const others = seats.flatMap((s) => {
-    const model = s.binding && s.binding.model !== "claude-haiku-5-5" ? SEAT_MODELS[s.binding.model] : undefined;
-    return model ? [model] : [];
-  });
-  const parts = [
-    ...(humans ? [`${counted(humans)} ${humans === 1 ? "player is a human" : "players are humans"}`] : []),
-    ...(haikus ? [`${counted(haikus)} ${haikus === 1 ? "player is" : "players are separate instances of"} Claude Haiku`] : []),
-    ...others.map((m) => `one player is ${m.name} (by ${m.maker})`),
-  ];
-  const guided = guidedSeat ? " One of the AI players is guided by a human director, who gives it a direction at the start of each night and each day." : "";
-  return `In this match ${listed(parts)}.${guided} Each player has their own secret role and sees only their own game log.`;
-}
-
-/** Room for adaptive thinking plus the answer; under the SDK's non-streaming limit. */
-const MAX_OUTPUT_TOKENS = 16_000;
 
 async function haikuMatch(seed: string, budget: string, effortFlag: string | undefined): Promise<void> {
-  // "none" turns the spend cap off; the cost is still recorded and printed.
-  const budgetUsd = budget === "none" ? Number.POSITIVE_INFINITY : Number(budget);
-  if (Number.isNaN(budgetUsd) || budgetUsd <= 0) throw new Error("--budget needs a positive number of dollars, or none");
+  const budgetUsd = parseBudget(budget);
   if (effortFlag !== undefined && !EFFORTS.includes(effortFlag as ModelEffort)) {
     throw new Error(`--effort must be one of ${EFFORTS.join(", ")}`);
   }
   const effort = effortFlag as ModelEffort | undefined;
-  const humanSeat = values.human;
-  const guidedSeat = values.guide;
-  if (humanSeat && guidedSeat) throw new Error("use --human or --guide, not both: one person seeing two seats' views would be unfair");
-  // The human plays as the human contestant; the seat keeps its name, so the name doesn't give them away.
+  const humanPerson: Person | undefined = values.human ? personFor(values.human, "--human") : undefined;
+  let guidedSeat: SeatId | undefined;
+  let puppetmasterPerson: Person | undefined;
+  if (values.guide) {
+    const [seatId, personId] = values.guide.split("=");
+    if (!seatId || !personId) throw new Error(`--guide ${values.guide}: use <seat id>=<person id>, e.g. gptsol=test-puppetmaster`);
+    guidedSeat = seatId;
+    puppetmasterPerson = personFor(personId, "--guide");
+  }
+  if (humanPerson && guidedSeat) throw new Error("use --human or --guide, not both: one person seeing two seats' views would be unfair");
   const named = values.players !== undefined;
   if (named && values.seat?.length) throw new Error("use --players or --seat, not both");
   const models = seatModels(values.seat);
-  if (humanSeat && models[humanSeat]) throw new Error(`--seat ${humanSeat}: that seat is yours (--human)`);
-  const base = named ? playerSeats(values.players!, effort) : haikuSeats(effort).map((s): Seat => (models[s.seatId] ? seatFor(s, models[s.seatId]!, effort) : s));
-  const HAIKU_SEATS = base.map((s): Seat => (s.seatId === humanSeat ? { seatId: s.seatId, contestantId: "human", displayName: s.displayName, agentKind: "human" } : s));
-  const seatList = HAIKU_SEATS.map((s) => s.seatId).join(", ");
-  for (const [flag, seat] of [["--human", humanSeat], ["--guide", guidedSeat], ...Object.keys(models).map((m) => ["--seat", m] as const)] as const) {
-    if (seat && !HAIKU_SEATS.some((s) => s.seatId === seat)) throw new Error(`${flag}: no seat ${seat} (${seatList})`);
+  const humanSeatObj: Seat | undefined = humanPerson
+    ? { seatId: seatIdOf(humanPerson.displayName), contestantId: humanPerson.id, displayName: humanPerson.displayName, agentKind: "human" }
+    : undefined;
+  const humanSeat = humanSeatObj?.seatId;
+  let base: Seat[];
+  if (named) {
+    const modelList = playerSeats(values.players!, effort);
+    base = humanSeatObj ? [...modelList, humanSeatObj] : modelList;
+    if (base.length !== 8 && values.wolves === undefined) throw new Error(`--players: ${base.length} players need --wolves (8 players use the default mix)`);
+  } else {
+    const haikus = haikuSeats(effort).map((s): Seat => (models[s.seatId] ? seatFor(s, models[s.seatId]!, effort) : s));
+    if (humanSeatObj) {
+      // Replace one un-swapped Haiku seat so the table stays at eight under the human's own name (ADR 33).
+      const replaceAt = haikus.findLastIndex((s) => !models[s.seatId]);
+      if (replaceAt < 0) throw new Error("--human: every Haiku seat is already taken by --seat");
+      haikus[replaceAt] = humanSeatObj;
+    }
+    base = haikus;
   }
+  if (values.notes) throw new Error("--notes is now --minds (glossary: mind)");
+  if (values.canon && values.memory) throw new Error("--canon needs a stored match: drop --memory");
+  const seatList = base.map((s) => s.seatId).join(", ");
+  for (const [flag, seat] of [["--guide", guidedSeat], ...Object.keys(models).map((m) => ["--seat", m] as const)] as const) {
+    if (seat && !base.some((s) => s.seatId === seat)) throw new Error(`${flag}: no seat ${seat} (${seatList})`);
+  }
+  const seated = base.map((s): Seat => (s.seatId === guidedSeat && puppetmasterPerson ? { ...s, puppetmaster: puppetmasterPerson.id } : s));
+  // Each AI seat loads its contestant's mind, and records the notebook revision it played with (ADR 17).
+  const loaded = loadMinds(seated, { notebookDb: values["notebook-db"], mindsDir: values.minds });
+  const HAIKU_SEATS = loaded.seats;
+  const setup = { ...(loaded.override ? { mindsOverride: true } : {}) };
+  if (values.canon) assertCanon({ moduleId: werewolf.id, rulesetVersion: werewolf.rulesetVersion, seats: HAIKU_SEATS, setup, databases: [values.db, values["notebook-db"]] });
   const viewer = humanSeat ?? guidedSeat;
-  try {
-    process.loadEnvFile();
-  } catch {
-    // No .env in this folder: fall back to the environment.
-  }
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) throw new Error("ANTHROPIC_API_KEY is not set (put it in .env at the repo root)");
+  loadEnv();
+  // Claude Haiku answers for every seat no other model takes; other providers only when a seat needs them.
+  const providers = createProviders(["anthropic", ...HAIKU_SEATS.flatMap((s) => (s.binding ? [s.binding.provider] : []))]);
+  const provider = providers["anthropic"] as ModelProvider;
 
   const sqlite = values.memory ? undefined : createSqliteEventStore(values.db);
   const store: EventStore = sqlite ?? createMemoryEventStore();
   const telemetryDb = createSqliteTelemetry(values.memory ? ":memory:" : values.db);
   const episodeId = `werewolf-${named ? "" : "haiku-"}${seed}-${Date.now().toString(36)}`;
   const controller = new AbortController();
-  const config = parseConfig(configInput);
-  const notes = readNotes(values.notes, HAIKU_SEATS);
-  const provider = createAnthropicProvider({ apiKey });
-  // Other providers, created only when a seat needs them.
-  const needs = new Set(HAIKU_SEATS.flatMap((s) => (s.binding ? [s.binding.provider] : [])));
-  const keyFor = (name: string) => {
-    const key = process.env[name];
-    if (!key) throw new Error(`${name} is not set (put it in .env at the repo root)`);
-    return key;
-  };
-  const others: Record<string, ModelProvider> = {
-    ...(needs.has("gemini") ? { gemini: createGeminiProvider({ apiKey: keyFor("GEMINI_API_KEY") }) } : {}),
-    ...(needs.has("openai") ? { openai: createOpenAIProvider({ apiKey: keyFor("OPENAI_API_KEY") }) } : {}),
-    ...(needs.has("deepseek") ? { deepseek: createDeepSeekProvider({ apiKey: keyFor("DEEPSEEK_API_KEY") }) } : {}),
-  };
-
-  // Spend cap: abort the episode once the recorded cost passes the budget.
-  const spend = { costUsd: 0, calls: 0, failedCalls: 0, requests: 0, repaired: 0, fallbacks: 0 };
-  const telemetry: Telemetry = {
-    recordRequest(entry: RequestTelemetry) {
-      spend.requests++;
-      if (entry.attempts > 1 && !entry.fallback) spend.repaired++;
-      if (entry.fallback) {
-        spend.fallbacks++;
-        // Shown live, so a broken run is visible in its first minute, not at the end. Not when a human
-        // is at the terminal: the seat and the request kind would tell them another seat's role.
-        if (!viewer) console.log(`  !! ${entry.seat} ${entry.kind}: fallback answer after ${entry.attempts} attempts`);
-      }
-      telemetryDb.recordRequest(entry);
-    },
-    recordModelCall(entry: ModelCallTelemetry) {
-      spend.calls++;
-      if (entry.error) {
-        spend.failedCalls++;
-        if (!viewer) console.log(`  !  ${entry.seat} (${entry.model}) ${entry.kind} attempt ${entry.attempt} failed: ${entry.error.slice(0, 160)}`);
-      }
-      if (Number.isFinite(entry.costUsd)) spend.costUsd += entry.costUsd;
-      telemetryDb.recordModelCall(entry);
-      if (spend.costUsd > budgetUsd && !controller.signal.aborted) {
-        controller.abort(new Error(`spend cap reached: $${spend.costUsd.toFixed(4)} of $${budgetUsd}`));
-      }
-    },
-  };
+  const config = parseConfig({ ...configInput, ...roleMixFor(HAIKU_SEATS.length) });
+  // Spend cap. Live warnings stay off the terminal when a human is at it: the seat and the request kind
+  // would tell them another seat's role.
+  const { telemetry, spend } = spendCap({ budgetUsd, sink: telemetryDb, controller, warn: viewer ? () => {} : console.log });
 
   const kit = werewolfPromptKit(config, HAIKU_SEATS.map((s) => s.seatId));
-  // Every player is told who is at the table, but not which seat (ADR 22).
+  // Every player is told who is at the table; a human is named as themselves, a guided seat is not singled out (ADR 22, ADR 33).
   const castNote = named
-    ? // The seats before the human took one: the human's seat stays in the list under its model's name.
-      namedCastNote(base, humanSeat, guidedSeat)
+    ? namedCastNote(HAIKU_SEATS, guidedSeat)
     : Object.keys(models).length
-    ? mixedCastNote(HAIKU_SEATS, guidedSeat)
-    : humanSeat
-    ? "In this match one player is a human, and every other player is a separate instance of Claude Haiku. Each player has their own secret role and sees only their own game log."
-    : guidedSeat
-      ? "In this match every player is a separate instance of Claude Haiku. One of them is guided by a human director, who gives it a direction at the start of each night and each day. Each player has their own secret role and sees only their own game log."
-      : "In this match every player is a separate instance of Claude Haiku. Each has their own secret role and sees only their own game log.";
+      ? mixedCastNote(HAIKU_SEATS, guidedSeat)
+      : haikuCastNote(HAIKU_SEATS, guidedSeat);
   const terminal = viewer ? createTerminalInput() : undefined;
   // Closing the terminal (Ctrl-D) ends the match: nobody is left to answer for the seat.
   terminal?.onClose(() => {
     if (!controller.signal.aborted) controller.abort(new Error("the terminal closed"));
   });
   // The guided seat's direction for each night and day: asked for the first time it acts in that
-  // night or day, so the match waits for it, then reused for the rest of that night or day.
-  const directions = new Map<string, Promise<string | undefined>>();
-  const directionFor = (view: SeatView): Promise<string | undefined> => {
+  // night or day, appended as a `direction_given` event by the runner, then reused via the log.
+  const askedPhases = new Set<string>();
+  const directionFor = async (seat: SeatId, view: SeatView): Promise<string | undefined> => {
     const started = [...view.events].reverse().find((e) => e.event.type === "phase_started")?.event as { round: number; phase: string } | undefined;
-    if (!started || !terminal || !guidedSeat) return Promise.resolve(undefined);
+    if (!started || !terminal || seat !== guidedSeat) return undefined;
     const when = started.phase === "night" ? "night" : "day";
     const key = `${started.round}:${when}`;
-    let asked = directions.get(key);
-    if (!asked) {
-      const name = seatNames(view.events).name(guidedSeat);
-      asked = terminal
-        .question(`\n>>> Direction for ${name}, round ${started.round} ${when} (Enter to let it decide): `)
-        .then((answer) => answer.trim() || undefined);
-      directions.set(key, asked);
-    }
-    return asked;
+    if (askedPhases.has(key)) return undefined;
+    askedPhases.add(key);
+    const name = seatNames(view.events).name(seat);
+    const answer = await terminal.question(`\n>>> Direction for ${name}, round ${started.round} ${when} (Enter to let it decide): `);
+    return answer.trim() || undefined;
   };
   const agents: Record<SeatId, Agent> = Object.fromEntries(
     HAIKU_SEATS.map((seat) => [
@@ -378,12 +312,11 @@ async function haikuMatch(seed: string, budget: string, effortFlag: string | und
         : createAIAgent({
             episodeId,
             seat,
-            provider: (seat.binding && others[seat.binding.provider]) ?? provider,
+            provider: (seat.binding && providers[seat.binding.provider]) ?? provider,
             // An all-Haiku match keeps its old wording ("Claude Haiku"); every other seat is told its model's name.
             identity: { contestantName: (seat.binding && seat.binding.model !== "claude-haiku-5-5" ? SEAT_MODELS[seat.binding.model]?.name : undefined) ?? (named ? "Claude Haiku 5.5" : "Claude Haiku"), castNote },
             kit,
-            ...(notes[seat.seatId] ? { pinnedNotes: notes[seat.seatId] } : {}),
-            ...(seat.seatId === guidedSeat ? { direction: directionFor } : {}),
+            ...(loaded.minds[seat.seatId] !== undefined ? { mind: loaded.minds[seat.seatId] } : {}),
             maxOutputTokens: MAX_OUTPUT_TOKENS,
             telemetry,
             onFatal: (error) => controller.abort(error),
@@ -391,35 +324,26 @@ async function haikuMatch(seed: string, budget: string, effortFlag: string | und
     ]),
   );
 
-  let names: SeatNames | undefined;
-  const onEvent = (envelope: EventEnvelope) => {
-    if (!names) names = seatNames([envelope]);
-    const event = envelope.event as { type: string };
-    if (viewer) {
-      // A human or a director sees exactly what their seat sees, in the words the AI players read.
-      const line = isVisibleTo(envelope, { kind: "seat", seat: viewer }) ? kit.describe(envelope, viewer, names) : undefined;
-      if (line !== undefined) console.log(line);
-      if (["roles_revealed", "episode_ended"].includes(event.type)) console.log(matchLogLine(envelope, describeWerewolfEvent, names) ?? "");
-      return;
-    }
-    if (values.quiet) return;
-    const line = matchLogLine(envelope, describeWerewolfEvent, names);
-    if (line !== undefined) console.log(line);
-  };
+  const { onEvent } = createTerminalView({ ...(viewer ? { viewer } : {}), kit, describe: describeWerewolfEvent, quiet: values.quiet });
 
-  const cap = Number.isFinite(budgetUsd) ? `budget $${budgetUsd}` : "no spend cap";
-  const pinsNote = Object.keys(seatPins).length ? `, fixed roles: ${Object.entries(seatPins).map(([s, r]) => `${s}=${r}`).join(" ")}` : "";
-  const mix = `${withJester ? "with a jester" : "default mix"}${pinsNote}`;
-  const memory = Object.keys(notes).length ? `pinned notes for ${Object.keys(notes).length} players` : "no pinned notes";
+  const cap = budgetLabel(budgetUsd);
+  const mixBase = values.wolves !== undefined ? `${values.wolves} wolves${withJester ? " and a jester" : ""}` : withJester ? "with a jester" : "default mix";
+  const mindCount = Object.keys(loaded.minds).length;
+  const memory = `${mindCount ? `minds for ${mindCount} players${loaded.override ? " (from files)" : ""}` : loaded.noNotebookDb ? `no minds (no Memory DB at ${loaded.noNotebookDb})` : "no minds"}${values.canon ? ", canon" : ""}`;
   const swapped = Object.entries(models).map(([seat, m]) => {
     const effort = m.effort ?? SEAT_MODELS[m.model]!.effort ?? effortFlag;
     return `${SEAT_MODELS[m.model]!.name} in ${seat}${effort ? ` (effort ${effort})` : ""}`;
   });
   const who = named
-    ? HAIKU_SEATS.map((s) => `${s.displayName}${s.agentKind === "human" ? " (you)" : s.binding?.effort ? ` (effort ${s.binding.effort})` : ""}`).join(", ") + (guidedSeat ? `; ${guidedSeat} guided by you` : "")
-    : swapped.length ? `${listed(swapped)}, Claude Haiku 5.5 in the other seats${humanSeat ? `, you in ${humanSeat}` : ""}${guidedSeat ? `, ${guidedSeat} guided by you` : ""}` : humanSeat ? `Claude Haiku 5.5 in 7 seats, you in ${humanSeat}` : guidedSeat ? `Claude Haiku 5.5 in all 8 seats, ${guidedSeat} guided by you` : "Claude Haiku 5.5 in all 8 seats";
-  console.log(`${episodeId}: ${who}, ${mix}, effort ${effort ?? "default"}, ${memory}, seed ${seed}, ${cap}\n`);
-  if (viewer) console.log(`You see exactly what ${viewer} sees. The full log is written to data/logs when the match ends.\n`);
+    ? HAIKU_SEATS.map((s) => `${s.displayName}${s.agentKind === "human" ? " (you)" : s.binding?.effort ? ` (effort ${s.binding.effort})` : ""}`).join(", ") + (guidedSeat && puppetmasterPerson ? `; ${guidedSeat} guided by ${puppetmasterPerson.displayName}` : "")
+    : swapped.length
+    ? `${listed(swapped)}, Claude Haiku 5.5 in the other seats${humanPerson ? `, ${humanPerson.displayName} (you)` : ""}${guidedSeat && puppetmasterPerson ? `, ${guidedSeat} guided by ${puppetmasterPerson.displayName}` : ""}`
+    : humanPerson
+    ? `Claude Haiku 5.5 in 7 seats, ${humanPerson.displayName} (you)`
+    : guidedSeat && puppetmasterPerson
+      ? `Claude Haiku 5.5 in all 8 seats, ${guidedSeat} guided by ${puppetmasterPerson.displayName}`
+      : "Claude Haiku 5.5 in all 8 seats";
+  for (const line of formatStartLines({ episodeId, who, mixBase, seatPins, effort, memory, seed, cap, ...(viewer ? { viewer } : {}) })) console.log(line);
   const started = performance.now();
   const result = await runEpisode({
     module: werewolf,
@@ -431,6 +355,9 @@ async function haikuMatch(seed: string, budget: string, effortFlag: string | und
     store,
     clock,
     telemetry,
+    ...(values.canon ? { canon: true } : {}),
+    ...(Object.keys(setup).length ? { setup } : {}),
+    ...(guidedSeat ? { direction: directionFor } : {}),
     signal: controller.signal,
     onEvent,
   });
@@ -438,18 +365,13 @@ async function haikuMatch(seed: string, budget: string, effortFlag: string | und
   const logPath = writeMatchLog(values.logs, result.events, describeWerewolfEvent);
   const totals = telemetryDb.totals(episodeId);
   telemetryDb.close();
-  sqlite?.close();
   terminal?.close();
 
-  const promptTokens = totals.input + totals.cacheRead + totals.cacheWrite;
-  const cachedShare = promptTokens > 0 ? (100 * totals.cacheRead) / promptTokens : 0;
   console.log(
     `\n${episodeId}: ${summarise(result.ending)} · ${result.events.length} events in ${seconds.toFixed(0)} s` +
-      `\nrequests ${spend.requests} · model calls ${totals.calls} (${spend.failedCalls} failed) · repaired ${spend.repaired} · fallbacks ${spend.fallbacks}` +
-      `\ntokens: input ${totals.input} · cache read ${totals.cacheRead} (${cachedShare.toFixed(0)}% of prompt tokens) · cache write ${totals.cacheWrite} · output ${totals.output}` +
-      `\ncost $${totals.costUsd.toFixed(4)}` +
-      `\ntxt log: ${logPath}${sqlite ? `\nmatch db: ${values.db} (events, requests, model_calls)` : ""}`,
+      spendReport(spend, totals, { logPath, ...(sqlite ? { db: values.db } : {}) }),
   );
+  await afterMatch(episodeId, sqlite, budgetUsd);
   if (result.ending.kind === "aborted") process.exitCode = 1;
 }
 
@@ -490,18 +412,6 @@ function summarise(ending: { kind: string; outcome?: unknown; reason?: string })
   if (ending.kind !== "outcome") return `${ending.kind}: ${ending.reason}`;
   const outcome = ending.outcome as WerewolfOutcome;
   return outcome.winningTeam === "jester" ? `the jester wins (${outcome.reason})` : `the ${outcome.winningTeam} win (${outcome.reason})`;
-}
-
-/** Pinned notes per seat from `<dir>/<seat id>.md`; seats without a file get none. */
-function readNotes(dir: string | undefined, seats: readonly Seat[]): Record<SeatId, string> {
-  if (!dir) return {};
-  if (!existsSync(dir)) throw new Error(`--notes: no folder ${dir}`);
-  const notes: Record<SeatId, string> = {};
-  for (const seat of seats) {
-    const file = join(dir, `${seat.seatId}.md`);
-    if (existsSync(file)) notes[seat.seatId] = readFileSync(file, "utf8").trim();
-  }
-  return notes;
 }
 
 // Dispatch last: the constants above must be initialised before any command runs.

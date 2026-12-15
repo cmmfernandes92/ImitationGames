@@ -2,12 +2,13 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { LOOKS } from "../../../cast/looks.ts";
 import type { Framing, PlaceFactory } from "../../../stage/place.ts";
+import { WEREWOLF_CAMERA } from "../camera.ts";
 import type { AirGlow } from "../../../stage/kit/air.ts";
 import { makeMoon } from "../../../stage/kit/atmosphere.ts";
 import { makeCandles } from "../../../stage/kit/candles.ts";
 import { makeHeightFog } from "../../../stage/kit/fog.ts";
 import { makeMistLayers } from "../../../stage/kit/mist.ts";
-import { M as NATURE } from "../../../stage/kit/nature-materials.ts";
+import { natureMaterials } from "../../../stage/kit/nature-materials.ts";
 import { EYES, FLOAT, makeOrb, type EyeSpec, type FloatSpec } from "../../../stage/kit/orb.ts";
 import { makePlinth } from "../../../stage/kit/plinth.ts";
 import { range, rng } from "../../../stage/kit/rng.ts";
@@ -195,7 +196,7 @@ export const openingPlace: PlaceFactory = (ctx, cast) => {
     }
 
     // redwood columns: the trunks of trees too tall to see the tops of
-    const bark = NATURE.trunk.clone();
+    const bark = natureMaterials().trunk.clone();
     bark.color = new THREE.Color(0x1a1714);
     const cols: THREE.BufferGeometry[] = [];
     for (const [x, z, rad] of [[-118, -14, 7], [-170, -120, 8], [124, -34, 7.5], [180, -150, 8], [-210, -40, 10], [220, -10, 10]] as const) {
@@ -388,6 +389,7 @@ export const openingPlace: PlaceFactory = (ctx, cast) => {
     home: { position: start, target: V(0, 1.5, 0), fov: 50, clip: [0.1, 2000] },
     // no film grain: it reads as video noise on the long hold
     post: { exposure: 1.0, bloom: { strength: 0.55, radius: 0.5, threshold: 0.9 }, grade: { vignette: 0.6, grain: 0 }, air: { glows: [dome] } },
+    camera: WEREWOLF_CAMERA,
     frame: (): Framing | undefined => undefined, // the place carries the camera itself
     play: () => 0,
     set() {},

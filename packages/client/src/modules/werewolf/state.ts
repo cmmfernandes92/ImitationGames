@@ -20,10 +20,17 @@ export interface WerewolfScreen {
   readonly asides: Readonly<Record<RequestId, { readonly seat: SeatId; readonly text: string }>>;
   /** A seat that has been exiled but hasn't left the screen yet: it leaves after its last words. */
   readonly leaving: SeatId | null;
+  /** Who currently has the floor, mirroring the presenter's `speak` effects, so `settle` gives a place its speaker (ADR 34). */
+  readonly speaker: SeatId | null;
+  /**
+   * True while the seer is inspecting a target (from `seer_check` until `seer_result`), so `settle` wakes the seer's
+   * house (ADR 34).
+   */
+  readonly checking: boolean;
 }
 
 export function initialScreen(): WerewolfScreen {
-  return { seats: [], out: [], roles: {}, round: 0, phase: "setup", asides: {}, leaving: null };
+  return { seats: [], out: [], roles: {}, round: 0, phase: "setup", asides: {}, leaving: null, speaker: null, checking: false };
 }
 
 export function applyToScreen(state: WerewolfScreen, envelope: EventEnvelope): WerewolfScreen {
@@ -33,18 +40,34 @@ export function applyToScreen(state: WerewolfScreen, envelope: EventEnvelope): W
   switch (event.type) {
     case "episode_started":
       return { ...initialScreen(), seats: event.seats };
-    case "phase_started":
-      return { ...settled, round: event.round, phase: event.phase };
+    case "phase_started": {
+      const clearSpeaker = event.phase === "vote" || (event.phase === "night" && event.round > 1);
+      return { ...settled, round: event.round, phase: event.phase, ...(clearSpeaker && { speaker: null }) };
+    }
     case "role_assigned":
       return { ...settled, roles: { ...settled.roles, [event.seat]: event.role } };
     case "roles_revealed":
-      return { ...settled, roles: { ...settled.roles, ...event.roles } };
+      return { ...settled, roles: { ...settled.roles, ...event.roles }, speaker: null };
     case "aside":
       return { ...settled, asides: { ...settled.asides, [event.requestId]: { seat: event.seat, text: event.text } } };
+    case "wolf_message":
+    case "wolf_pick":
+    case "jester_plan":
+    case "utterance":
+      return { ...settled, speaker: event.seat };
+    case "vote_revealed":
+      return { ...settled, speaker: event.voter };
+    case "wolf_choice":
+    case "vote_result":
+      return { ...settled, speaker: null };
+    case "seer_check":
+      return { ...settled, checking: true };
+    case "seer_result":
+      return { ...settled, checking: false };
     case "death":
-      return { ...settled, out: [...settled.out, event.seat], leaving: event.cause === "exile" ? event.seat : null };
+      return { ...settled, out: [...settled.out, event.seat], leaving: event.cause === "exile" ? event.seat : null, speaker: null };
     case "last_words":
-      return { ...state, leaving: null };
+      return { ...state, leaving: null, speaker: null };
     default:
       return settled;
   }

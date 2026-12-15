@@ -3,6 +3,7 @@ import type { RoleId, WerewolfOutcome } from "@ig/werewolf/contract";
 import type { Beat, Effect } from "../../director/beat.ts";
 import { LINES, nobody } from "./lines.ts";
 import { beforeLastWords, inPlay, nameOf, withRole, type Shown, type WerewolfScreen } from "./state.ts";
+import { ROLE_TITLES } from "./titles.ts";
 
 /** Werewolf's places, by the ids its beats name. */
 export const PLACES = {
@@ -43,10 +44,25 @@ const BEFORE_VOTE_SECONDS = 2.5;
  *
  * A phase has no title card: night and day are shown by the village's light turning, which takes as
  * long as the village says it does.
+ *
+ * A seat's nameplate says its role wherever this viewer has been shown it, and only there: the spectator
+ * sees every role from the first night, a seat only its own until the roles are revealed. A place is told
+ * its seats' titles in the beats that bring those seats into it.
  */
 export function presentWerewolf(envelope: EventEnvelope, state: WerewolfScreen): readonly Beat[] {
   const event = envelope.event as Shown;
   const n = (seat: SeatId) => nameOf(state, seat);
+  /** The nameplates of these seats, as far as this viewer has been shown their roles. */
+  const titled = (seats: readonly SeatId[], roles: Readonly<Record<SeatId, RoleId>> = state.roles): Effect[] =>
+    seats.flatMap((seat) => {
+      const role = roles[seat];
+      return role ? [{ type: "title" as const, seat, title: ROLE_TITLES[role] }] : [];
+    });
+  /** The wolves still in play, in their circle, each with its nameplate. */
+  const pack = (): Effect[] => {
+    const wolves = withRole(state, "wolf").filter((s) => !state.out.includes(s));
+    return [{ type: "present", seats: wolves }, ...titled(wolves)];
+  };
   /** The aside that came with this action, as the beat that follows it. */
   const aside = (requestId: RequestId, place: string): Beat[] => {
     const said = state.asides[requestId];
@@ -58,10 +74,10 @@ export function presentWerewolf(envelope: EventEnvelope, state: WerewolfScreen):
    */
   const visit = (place: string, seat: SeatId, requestId: RequestId): Beat[] => {
     const said = state.asides[requestId];
-    const here: Effect = { type: "present", seats: [seat] };
+    const here: Effect[] = [{ type: "present", seats: [seat] }, ...titled([seat])];
     return said && said.text.trim()
-      ? [{ place, shot: { seat }, effects: [here, { type: "look", seat, at: "camera" }], line: { kind: "aside", seat, text: said.text, note: "to the audience" }, seconds: ARRIVE_SECONDS }]
-      : [{ place, shot: { seat }, effects: [here], seconds: ARRIVE_SECONDS }];
+      ? [{ place, shot: { seat }, effects: [...here, { type: "look", seat, at: "camera" }], line: { kind: "aside", seat, text: said.text, note: "to the audience" }, seconds: ARRIVE_SECONDS }]
+      : [{ place, shot: { seat }, effects: here, seconds: ARRIVE_SECONDS }];
   };
   /** An exiled seat that had no last words leaves before anything else happens. */
   const leave: Beat[] = state.leaving !== null && !beforeLastWords(event) ? [{ place: PLACES.village, shot: { seat: state.leaving }, effects: [{ type: "out", seat: state.leaving }] }] : [];
@@ -71,9 +87,11 @@ export function presentWerewolf(envelope: EventEnvelope, state: WerewolfScreen):
     case "role_assigned":
     case "wolf_pack":
     case "reasoning":
+    case "direction_given":
     case "aside":
     case "bid_placed":
     case "floor_granted":
+    case "floor_policy_changed":
     case "speech_form":
       return leave;
 
@@ -85,19 +103,19 @@ export function presentWerewolf(envelope: EventEnvelope, state: WerewolfScreen):
           : [...leave, { place: PLACES.village, shot: { name: "home" }, effects: [{ type: "speak", seat: null }, { type: "light", name: "night" }] }];
       }
       if (event.phase === "dawn") {
-        return [...leave, { place: PLACES.village, shot: { name: "home" }, effects: [{ type: "present", seats: inPlay(state) }, { type: "light", name: "day" }] }];
+        return [...leave, { place: PLACES.village, shot: { name: "home" }, effects: [{ type: "present", seats: inPlay(state) }, ...titled(state.seats.map((s) => s.seatId)), { type: "light", name: "day" }] }];
       }
       if (event.phase === "vote") return [...leave, { place: PLACES.village, shot: { name: "home" }, effects: [{ type: "speak", seat: null }], seconds: BEFORE_VOTE_SECONDS }];
       return leave;
 
     case "jester_plan":
-      return [{ place: PLACES.jester, shot: { seat: event.seat }, effects: [{ type: "present", seats: [event.seat] }, { type: "look", seat: event.seat, at: "camera" }, { type: "speak", seat: event.seat }], line: { kind: "aside", seat: event.seat, text: event.text, note: "to the audience" } }];
+      return [{ place: PLACES.jester, shot: { seat: event.seat }, effects: [{ type: "present", seats: [event.seat] }, ...titled([event.seat]), { type: "look", seat: event.seat, at: "camera" }, { type: "speak", seat: event.seat }], line: { kind: "aside", seat: event.seat, text: event.text, note: "to the audience" } }];
 
     case "wolf_message":
-      return [{ place: PLACES.meeting, shot: { seat: event.seat }, effects: [{ type: "present", seats: withRole(state, "wolf").filter((s) => !state.out.includes(s)) }, { type: "speak", seat: event.seat }], line: { kind: "said", seat: event.seat, text: event.text, note: "to the wolves" } }];
+      return [{ place: PLACES.meeting, shot: { seat: event.seat }, effects: [...pack(), { type: "speak", seat: event.seat }], line: { kind: "said", seat: event.seat, text: event.text, note: "to the wolves" } }];
     case "wolf_pick":
       return [
-        { place: PLACES.meeting, shot: { seat: event.seat }, effects: [{ type: "present", seats: withRole(state, "wolf").filter((s) => !state.out.includes(s)) }, { type: "speak", seat: event.seat }], line: { kind: "narration", text: LINES.picks(n(event.seat), n(event.target)) } },
+        { place: PLACES.meeting, shot: { seat: event.seat }, effects: [...pack(), { type: "speak", seat: event.seat }], line: { kind: "narration", text: LINES.picks(n(event.seat), n(event.target)) } },
         ...aside(event.requestId, PLACES.meeting),
       ];
     case "wolf_choice":
@@ -169,7 +187,8 @@ export function presentWerewolf(envelope: EventEnvelope, state: WerewolfScreen):
         const role = event.roles[seat.seatId];
         if (role) byRole[role].push(seat.displayName);
       }
-      return [...leave, { place: PLACES.village, shot: { name: "home" }, effects: [{ type: "speak", seat: null }], line: { kind: "narration", text: LINES.roles(byRole) } }];
+      // every nameplate takes its role now, whoever is watching
+      return [...leave, { place: PLACES.village, shot: { name: "home" }, effects: [{ type: "speak", seat: null }, ...titled(state.seats.map((s) => s.seatId), event.roles)], line: { kind: "narration", text: LINES.roles(byRole) } }];
     }
     case "episode_ended": {
       if (event.ending.kind !== "outcome") return [...leave, { line: { kind: "card", text: LINES.ended(event.ending.kind) } }];

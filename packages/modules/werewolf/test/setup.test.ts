@@ -70,10 +70,11 @@ describe("setup", () => {
   it("[WW1-SETUP-3] each seat learns its own role privately; the wolves learn each other", async () => {
     const { events } = await play({ config: PINNED });
     for (const e of ofType(events, "role_assigned")) {
-      expect(e.audience).toEqual({ seats: [e.event.seat], spectator: true });
+      // private during the match, open after it (WW1-END-6)
+      expect(e.audience).toEqual({ seats: [e.event.seat], spectator: true, opensAfterEpisode: true });
     }
     const [pack] = ofType(events, "wolf_pack");
     expect(pack?.event.wolves).toEqual(["akela", "fenrir"]);
-    expect(pack?.audience).toEqual({ seats: ["akela", "fenrir"], spectator: true });
+    expect(pack?.audience).toEqual({ seats: ["akela", "fenrir"], spectator: true, opensAfterEpisode: true });
   });
 });
