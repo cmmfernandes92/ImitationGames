@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="480" viewBox="0 0 960 480" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title>Memory: play, record, reflect, remember, around one contestant</title>
+  <defs>
+    <radialGradient id="orb" cx="0.38" cy="0.32" r="0.8">
+      <stop offset="0" stop-color="#FFF1D8"/>
+      <stop offset="0.3" stop-color="#F6B46A"/>
+      <stop offset="0.7" stop-color="#C9601F"/>
+      <stop offset="1" stop-color="#6A270A"/>
+    </radialGradient>
+    <radialGradient id="halo" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#F2A75A" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#F2A75A" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="2.2" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="960" height="480" rx="20" fill="#121016"/>
+
+  <text x="40" y="52" font-size="22" font-weight="600" fill="#F1E7D6">Memory</text>
+  <text x="40" y="78" font-size="15" fill="#9C9284">One notebook per contestant, kept across every game and every model upgrade.</text>
+
+  <!-- the loop, clockwise -->
+  <ellipse cx="480" cy="280" rx="300" ry="140" fill="none" stroke="#C9A45C" stroke-opacity="0.35" stroke-width="2"/>
+  <g fill="#E2BD72">
+    <path d="M-8 -6 L6 0 L-8 6 Z" transform="translate(692 181) rotate(25)"/>
+    <path d="M-8 -6 L6 0 L-8 6 Z" transform="translate(692 379) rotate(155)"/>
+    <path d="M-8 -6 L6 0 L-8 6 Z" transform="translate(268 379) rotate(205)"/>
+    <path d="M-8 -6 L6 0 L-8 6 Z" transform="translate(268 181) rotate(335)"/>
+  </g>
+
+  <!-- the contestant -->
+  <circle cx="480" cy="270" r="95" fill="url(#halo)"/>
+  <circle cx="480" cy="270" r="54" fill="url(#orb)"/>
+  <ellipse cx="458" cy="239" rx="13" ry="7" fill="#FFFFFF" fill-opacity="0.22" transform="rotate(-25 458 239)"/>
+  <g fill="#FFF7E6" filter="url(#glow)">
+    <rect x="467" y="256" width="5" height="28" rx="2.5"/>
+    <rect x="488" y="256" width="5" height="28" rx="2.5"/>
+  </g>
+  <text x="480" y="350" font-size="13" fill="#A79D8F" text-anchor="middle">the contestant</text>
+
+  <!-- the four steps -->
+  <g text-anchor="middle">
+    <rect x="355" y="96" width="250" height="88" rx="14" fill="#1C1922" stroke="#C9A45C" stroke-opacity="0.5"/>
+    <text x="480" y="124" font-size="17" font-weight="600" fill="#F1E7D6">Play</text>
+    <text x="480" y="148" font-size="13.5" fill="#A79D8F">A canon episode loads</text>
+    <text x="480" y="166" font-size="13.5" fill="#A79D8F">its mind, read-only.</text>
+
+    <rect x="655" y="236" width="250" height="88" rx="14" fill="#1C1922" stroke="#C9A45C" stroke-opacity="0.5"/>
+    <text x="780" y="264" font-size="17" font-weight="600" fill="#F1E7D6">Record</text>
+    <text x="780" y="288" font-size="13.5" fill="#A79D8F">What its seat saw, plus</text>
+    <text x="780" y="306" font-size="13.5" fill="#A79D8F">what opens after the end.</text>
+
+    <rect x="355" y="376" width="250" height="88" rx="14" fill="#1C1922" stroke="#C9A45C" stroke-opacity="0.5"/>
+    <text x="480" y="404" font-size="17" font-weight="600" fill="#F1E7D6">Reflect</text>
+    <text x="480" y="428" font-size="13.5" fill="#A79D8F">It reads its record and</text>
+    <text x="480" y="446" font-size="13.5" fill="#A79D8F">edits its own notebook.</text>
+
+    <rect x="55" y="236" width="250" height="88" rx="14" fill="#1C1922" stroke="#C9A45C" stroke-opacity="0.5"/>
+    <text x="180" y="264" font-size="17" font-weight="600" fill="#F1E7D6">Remember</text>
+    <text x="180" y="288" font-size="13.5" fill="#A79D8F">Its mind goes into the</text>
+    <text x="180" y="306" font-size="13.5" fill="#A79D8F">next episode, in any game.</text>
+  </g>
+</svg>

@@ -6,6 +6,8 @@ Date: 2026-11-15
 
 Accepted
 
+Amended by [ADR 26](0026-memory-sessions-use-native-tool-calling.md), for [memory sessions](../../glossary.md#memory-session)
+
 ## Context
 
 Until now only scripted [agents](../../glossary.md#agent) played. Real models need a way in that doesn't tie the engine to one provider, a way for a game to supply its prompt text, answers the engine can check, and a way to stop a run that costs too much or can't succeed.

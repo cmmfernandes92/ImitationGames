@@ -6,6 +6,8 @@ Date: 2026-11-24
 
 Accepted
 
+Amended by [ADR 26](0026-memory-sessions-use-native-tool-calling.md), for [memory sessions](../../glossary.md#memory-session), and [ADR 30](0030-outside-games-are-played-from-the-screen-through-a-harness.md), for [outside games](../../glossary.md#outside-game)
+
 It amends two decisions:
 
 - ADR 8: an AI [seat](../../glossary.md#seat)'s [form](../../glossary.md#form) has no reasoning field.
@@ -13,7 +15,7 @@ It amends two decisions:
 
 ## Context
 
-ADR 8 makes every [action](../../glossary.md#action) a form with up to three kinds of text, one of them **reasoning**: free text the model writes into its answer, seen by that seat in later turns and by developers and analysts (ADR 7). Claude refuses to fill it. The stop reason is `refusal`, category `reasoning_extraction`; the explanation names "reverse engineering or duplicating model outputs". Opus refused every game [request](../../glossary.md#request) with such a field, whatever it was called or whoever it was said to be for. Haiku refused most of them once the cast note named other companies' models. With no field, both answered every time.
+ADR 8 makes every [action](../../glossary.md#action) a form with up to three kinds of text, one of them **reasoning**: free text the model writes into its answer, seen by that seat in later turns and by developers and analysts (ADR 7). Claude refuses to fill it. The stop reason is `refusal`, category `reasoning_extraction`; the explanation names "reverse engineering or duplicating model outputs". Opus refused every game [request](../../glossary.md#request) with such a field, whatever it was called or whoever it was said to be for. Haiku refused most of them once the [cast note](../../glossary.md#cast-note) named other companies' models. With no field, both answered every time.
 
 The providers' own rendering of a model's thinking (Anthropic and Gemini summaries, OpenAI summaries returned only some of the time, DeepSeek's raw text) is uneven, often long, and often about the answer format. It isn't fit to put in front of an audience.
 

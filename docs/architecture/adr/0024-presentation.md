@@ -6,6 +6,8 @@ Date: 2026-11-16
 
 Accepted
 
+Amended by [ADR 29](0029-social-episodes-may-have-their-own-renderer.md) and [ADR 34](0034-no-place-is-shown-until-it-is-whole.md)
+
 This ADR takes three.js into scope.
 
 ## Context
@@ -30,7 +32,7 @@ The reference scenes (`references/`, not in git) are look-dev pages in plain Jav
 - **There is no cue channel for now.** While a model thinks, its [orb](../../glossary.md#orb) idles.
 - **[Bids](../../glossary.md#bid) are never shown on screen,** even to the spectator.
 - **No [Director](../../glossary.md#director) controls for now** (no pause, skip or speed).
-- **The [contestants](../../glossary.md#contestant) are orbs, the same in every module.** A module supplies its own places and moments; it changes an orb only through the orb's own interface (eyes, states), never by replacing it.
+- **The [contestants](../../glossary.md#contestant) are orbs, the same in every module.** A module supplies its own places and [moments](../../glossary.md#moment); it changes an orb only through the orb's own interface (eyes, states), never by replacing it.
 - **Every place is loaded before the episode starts,** shaders compiled and textures uploaded before the start button appears, so no change of place stalls the picture.
 - **Received is not presented.** The feed client keeps the [received log](../../glossary.md#received-log--presented-log); the screen reads only the presented log, the events the Director has already played. Nothing on screen may read ahead.
 - **The Director is the only clock.** It plays one [beat](../../glossary.md#beat) at a time; a beat ends when its blocking parts end. Scene code never uses timers of its own.

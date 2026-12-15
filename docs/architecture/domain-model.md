@@ -1,13 +1,13 @@
 # Domain model
 
-Terms are defined in the [glossary](../glossary.md); this file covers the system's bounded contexts, their aggregates and their invariants. Field lists show the idea, not final types, and describe the target: what isn't built yet is marked *planned*. A [game module](../glossary.md#game-module) is a bounded context of its own, with its own domain model: [Werewolf](../games/werewolf/domain-model.md).
+Terms are defined in the [glossary](../glossary.md); this file covers the system's bounded contexts, their aggregates and their invariants. Field lists show the idea, not final types, and describe the target: what isn't built yet is marked *planned*. A [game module](../glossary.md#game-module) is a bounded context of its own, with its own domain model: [Werewolf](../games/werewolf/domain-model.md), [Hunger Games](../games/hunger-games/domain-model.md).
 
 ## Bounded contexts
 
 | Context | Kind | Owns |
 | --- | --- | --- |
 | **Play** | Core | [Episodes](../glossary.md#episode), [seats](../glossary.md#seat), [event logs](../glossary.md#event-log), [modules](../glossary.md#module), [conversations](../glossary.md#conversation) and the [floor](../glossary.md#floor) |
-| **Memory** | Core | [Notebooks](../glossary.md#notebook), [reflection](../glossary.md#reflection) and [compaction](../glossary.md#compaction) sessions, the [archive](../glossary.md#archive) view (planned) |
+| **Memory** | Core | [Notebooks](../glossary.md#notebook), [reflection](../glossary.md#reflection) and [compaction](../glossary.md#compaction) sessions, the [archive](../glossary.md#archive) view |
 | **Casting** | Supporting | [Contestants](../glossary.md#contestant), [model bindings](../glossary.md#model-binding), [casting consent](../glossary.md#casting-consent) |
 | **Playtesting** | Supporting | [Presets](../glossary.md#preset), [playtest batches](../glossary.md#playtest-batch), [designer notes](../glossary.md#designer-note) (planned) |
 | **Model Gateway** | Generic | Calls to model providers and their [telemetry](../glossary.md#telemetry) |
@@ -21,7 +21,7 @@ Play and Memory are the core because together they are the product: games, plus 
 ```mermaid
 flowchart LR
   Casting -->|"customer/supplier: seats reference contestants and snapshot bindings"| Play
-  Memory -->|"pinned memory snapshot, through a port"| Play
+  Memory -->|"mind snapshot, through a port"| Play
   Play -->|"published language: event envelope + module event catalogs"| Memory
   Play -->|"published language"| Analytics
   Play -->|"published language"| Presentation
@@ -32,7 +32,7 @@ flowchart LR
 ```
 
 - **Play publishes, everyone else conforms.** Memory, Analytics and Presentation consume the [event](../glossary.md#event) envelope and each module's event catalog. They never reach into Play's state.
-- **Memory to Play is one-way at runtime.** Play reads a pinned-memory snapshot at episode start through a port. It never writes memory (ADR 16).
+- **Memory to Play is one-way at runtime.** Play reads each contestant's [mind](../glossary.md#mind) at episode start through a port. It never writes memory (ADR 16).
 - **Contexts reference each other by ID only** (`ContestantId`, `EpisodeId`, `NotebookRevision`), never by holding each other's objects.
 
 ## Aggregates
@@ -119,8 +119,8 @@ classDiagram
 | `moduleId`, `rulesetVersion` | Fixed at creation |
 | `config` | Including [floor policy](../glossary.md#floor-policy) choices and [priority modifiers](../glossary.md#priority-modifier), within what the module permits |
 | `seed` | For the seeded RNG; stored |
-| `canon` | Settable after the episode ends; locked once reflection reads it (ADR 11). Planned |
-| `linkedTo?` | For a linked [social episode](../glossary.md#social-episode): the [match](../glossary.md#match) it belongs to. Planned |
+| `canon` | Settable at the start or after the episode ends; locked once reflection reads it (ADR 11) |
+| `linkedTo?` | For a [linked episode](../glossary.md#linked-episode) (an [aftermath](../social/town-hall/glossary.md#aftermath)): the [match](../glossary.md#match) it belongs to (ADR 28) |
 | `status` | `running` · `ended` |
 | `seats` | See below |
 | `ending` | An [outcome](../glossary.md#outcome) (game), closed (social) or aborted; set when the status becomes `ended` |
@@ -135,6 +135,8 @@ classDiagram
 - `aborted` is never an outcome; for a game module it signals a bug.
 - A [linked episode](../glossary.md#linked-episode)'s [canon](../glossary.md#canon) flag follows its match; it has none of its own.
 - The canon flag cannot change once any reflection has read this episode or an episode linked to it.
+- A linked episode's match has ended before the linked episode starts, and was played on a ruleset whose labels allow its private moves to open after it (ADR 27).
+- The [host](../glossary.md#host) is asked only while no seat is being asked (ADR 28).
 
 ### Seat (entity inside Episode)
 
@@ -145,11 +147,12 @@ classDiagram
 | `displayName` | What the [players](../glossary.md#player) call the seat |
 | `agentKind` | `ai` · `human` · `scripted` · `recorded` (recorded is planned) |
 | `binding` | The model binding, snapshotted at episode start (AI seats): provider, model ID, effort |
-| `notebookRevision` | The revision whose [pinned memory](../glossary.md#pinned-memory) was loaded (AI seats). Planned |
+| `notebookRevision` | The revision whose [mind](../glossary.md#mind) was loaded (AI seats with a notebook) |
+| `puppetmaster` | Optional [person](../glossary.md#person) id guiding this seat as its [puppetmaster](../glossary.md#puppetmaster), when it is a [guided seat](../glossary.md#guided-seat) ([ADR 33](adr/0033-human-and-guided-seats-can-be-canon.md)) |
 
 **Invariants**
 
-- An AI contestant can only be seated under a binding with a recorded yes (ADR 18). Planned: consent isn't recorded yet.
+- An AI contestant can only be seated under a binding with a recorded yes (ADR 18). Where that is checked today, and the known deviation for test runs: see [Casting](#casting).
 - [Team](../glossary.md#team), [abilities](../glossary.md#ability) and alive status are *not* fields: they are derived from setup and later events.
 - The dead never act: [requests](../glossary.md#request) are only sent to seats the module considers active.
 
@@ -171,9 +174,9 @@ Built today: a conversation is a `conversationId` on the floor and [utterance](.
 
 | Field | Notes |
 | --- | --- |
-| `id`, `kind` | The kind maps to the module's floor rule (for example `day-discussion`, `wolf-meeting`, `hangout`) |
+| `id`, `kind` | The kind maps to the module's floor rule (for example `day-discussion`, `wolf-meeting`, `hall`) |
 | `participants`, `audience` | |
-| `cap` | Bidding rounds, exchanges, or a turn budget |
+| `cap` | Bidding rounds, exchanges, or a turn [budget](../social/town-hall/glossary.md#budget) |
 | `policy` | The current floor policy |
 | `modifiers` | The ordered priority modifiers |
 | `utterances` | Each with speaker, text and `mentions` |
@@ -193,11 +196,11 @@ Built today: a conversation is a `conversationId` on the floor and [utterance](.
 
 ### Host
 
-The participant who answers floor requests without being a seat: the [operator](../glossary.md#operator) in a social episode, or an automatic [host](../glossary.md#host) in a headless run. Every approval, denial and policy switch it makes is an event.
+The participant who decides who speaks next without being a seat: the [operator](../glossary.md#operator) in a [social episode](../glossary.md#social-episode). It is reached through the `Host` port. It may speak, close the episode or switch the floor policy. Every line, grant, switch and close it makes is an event. There is no automatic host (ADR 28).
 
 ## Memory
 
-Planned: nothing in this context is built yet.
+Built: notebooks, reflection sessions. Planned: compaction, [evidence references](../glossary.md#evidence-reference). The design is in [the memory design](../memory/design.md).
 
 ### Notebook (aggregate root, one per contestant)
 
@@ -211,7 +214,7 @@ Planned: nothing in this context is built yet.
 
 - Edits are only appended; a revision is the `seq` of an edit and never changes meaning.
 - Every path resolves inside the contestant's own notebook; anything else is refused.
-- `pinned.md` stays under its size cap after every edit.
+- `mind.md` stays under its size cap after every edit, and so does every other file; the notebook stays under its file count ([memory design](../memory/design.md)).
 - Only reflection and compaction sessions write. Episodes only read (ADR 16).
 
 ### ReflectionSession (aggregate root)
@@ -219,26 +222,30 @@ Planned: nothing in this context is built yet.
 | Field | Notes |
 | --- | --- |
 | `id`, `contestantId` | |
-| `episodes` | The canon episodes being reflected on (a match and its linked episodes) |
+| `episodeId` | The canon episode being reflected on; any other episode it reads is locked too |
 | `status` | `running` · `completed` · `failed` |
 | `startRevision`, `endRevision` | The notebook before and after |
+| `mindChanged`, `guardFired` | Whether the session edited the mind, and whether the finish guard asked |
+| `turns`, `costUsd`, `error` | How it went; each call is in telemetry (`session_calls`) |
 
 **Invariants**
 
 - Only ended, canon episodes can be reflected on.
 - At most one completed reflection per contestant per episode.
-- Starting a reflection locks the canon flag of the episodes it reads.
+- Starting a reflection locks the canon flag of its episode; reading any other episode locks that one too.
+- At most one running session per contestant. A session left running by a crashed process is marked failed before a new one starts.
+- A session completes only on `finish` or a clean stop, after the finish guard; anything else fails, keeps its edits, and can be retried.
 
-**CompactionSession** has the same shape, over notes instead of episodes.
+**CompactionSession** (not built) would have the same shape, over notes instead of episodes.
 
 ### Value objects and read models
 
 - **EvidenceRef**: `episodeId`, [round](../glossary.md#round) or day, optionally `seq`.
-- **MatchRecord**: a projection of a canon episode's log. Everything is visible except private reasoning and telemetry. Read through archive tools; not stored separately (ADR 15).
+- **MatchRecord**: a projection of a canon episode's log for one contestant: everything its seat saw, plus every event that [opens after the episode](../glossary.md#opens-after-the-episode) (ADR 27). Never private reasoning or telemetry. Read through archive tools; not stored separately (ADR 15).
 
 ## Casting
 
-Planned. Today a contestant is an id on the seat, and the models a seat can take are listed in the CLI (`SEAT_MODELS`).
+Partly built. A contestant is one model under its own name; its id is on the seat, and the models a seat can take are listed in the CLI (`SEAT_MODELS`), one contestant each. Consent is a checked-in list beside them (`CONSENTS`), checked before a canon episode and before a [town hall](../glossary.md#town-hall) that uses the real databases. **Known deviation from ADR 18:** test runs seat models that have no consent and are not cast (Claude Haiku among them, kept in `SEAT_MODELS` for cheap tests): any non-canon match, and a town hall on scratch databases. The dated binding history is planned.
 
 ### Contestant (aggregate root)
 
@@ -278,7 +285,7 @@ classDiagram
 
 ## Model Gateway
 
-**ModelCall** (telemetry record): `requestId` or session ID, contestant, model ID, rendered prompt, raw reply, the model's own thinking text as its provider returned it (ADR 23: developers and analysts only, never an event), tokens, cost, latency, retries, validation result. Produced by both episodes and memory sessions. Linked to game events only by `requestId`.
+**ModelCall** (telemetry record): `requestId` or session ID, contestant, model ID, rendered prompt, raw reply, the model's own thinking text as its provider returned it (ADR 23: developers and analysts only, never an event), tokens, cost, latency, retries, validation result. Produced by both episodes and [memory sessions](../glossary.md#memory-session). Linked to game events only by `requestId`.
 
 ## Playtesting
 

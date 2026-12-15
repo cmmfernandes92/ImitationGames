@@ -6,6 +6,8 @@ Date: 2026-10-26
 
 Accepted
 
+Amended by [ADR 27](0027-what-opens-after-an-episode.md) and [ADR 28](0028-social-episodes-are-one-hosted-module-with-kinds.md)
+
 ## Context
 
 The legacy draft described the [archive](../../glossary.md#archive) as a store "written by the engine, once", separate from the [event](../../glossary.md#event) store. That would be two copies of the same facts.

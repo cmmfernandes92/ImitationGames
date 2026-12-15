@@ -8,7 +8,7 @@ Accepted
 
 ## Context
 
-The system runs locally on one machine. It needs a place for live [episodes](../../glossary.md#episode), a way to run headless batches and memory sessions, a browser client, and storage for [events](../../glossary.md#event), memory and analytics. The structure itself lives in `docs/workspace.dsl`; this ADR records why it has that shape.
+The system runs locally on one machine. It needs a place for live [episodes](../../glossary.md#episode), a way to run headless batches and [memory sessions](../../glossary.md#memory-session), a browser client, and storage for [events](../../glossary.md#event), memory and analytics. The structure itself lives in `docs/workspace.dsl`; this ADR records why it has that shape.
 
 ## Decision
 
@@ -25,5 +25,5 @@ The system runs locally on one machine. It needs a place for live [episodes](../
 
 ## Consequences
 
-- The Game Server and CLI both write to the Match DB. WAL allows one writer at a time, which is fine as long as a live episode and a batch don't run at the same moment. If that ever matters, the CLI can submit episodes to the server instead of writing directly.
+- The Game Server and CLI both write to the Match DB. WAL allows one writer at a time, which is fine as long as a live episode and a batch don't run at the same [moment](../../glossary.md#moment). If that ever matters, the CLI can submit episodes to the server instead of writing directly.
 - The four model providers appear as separate external systems at level 1 and may be grouped at level 2 for readability.

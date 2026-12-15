@@ -4,7 +4,7 @@ Date: 2026-11-16
 
 ## Status
 
-Accepted
+Accepted; partly superseded by ADR 33 (canon, the human's name, the guided-seat marker)
 
 ## Context
 
@@ -16,7 +16,7 @@ The design has a `HumanAgent` (glossary) answering over the Game Server's [seat]
 - **A [guided seat](../../glossary.md#guided-seat)** (glossary): an AI seat whose human director gives it a direction at the start of each night and each day (`--guide <seat id>`). The direction goes into that seat's [requests](../../glossary.md#request); the model still plays its own seat, sees only its own view and writes its own answers.
 - **Every player is told that a human plays or guides a seat, but not which one.** For example: "one player is a human", or "one of them is guided by a human director". In a named cast, where every seat is named after its model, the human's seat keeps its model's name and the players are told that one of the names is played by a human. The prompts promise exact labels, so the cast can't be described as all-AI when it isn't.
 - **The terminal shows only that seat's view,** in the same words the AI players read. The full log is written to `data/logs` when the match ends.
-- **One of `--human` or `--guide` per match:** one person seeing two seats' views would be unfair.
+- **One of `--human` or `--guide` per match:** one [person](../../glossary.md#person) seeing two seats' views would be unfair.
 - **The direction is asked for the first time the guided seat acts in a night or day,** not when the [phase](../../glossary.md#phase) starts. So the match waits for it, and a seat that doesn't act at night (a [villager](../../games/werewolf/glossary.md#villager)) isn't asked. It applies until the next night or day, and Enter means no direction.
 - **The human seat keeps its seat name** (for example "Haiku 3"), so the name doesn't reveal who is human.
 - **The terminal fills in the [speech form](../../games/werewolf/glossary.md#speech)'s mentions from the names in what the human types.** Intent, accusation and claimed [role](../../games/werewolf/glossary.md#role) are quick picks; reasoning is left empty.

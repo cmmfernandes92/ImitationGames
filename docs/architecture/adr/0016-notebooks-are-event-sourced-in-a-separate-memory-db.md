@@ -15,7 +15,7 @@ Accepted
 - Notebooks live in their own SQLite file, the **Memory DB** (`memory.db`), separate from the [Match](../../glossary.md#match) DB.
 - Every notebook tool call (`create`, `str_replace`, `insert`, `delete`, `rename`) is stored as an append-only row: [contestant](../../glossary.md#contestant), session, sequence number, operation, path, content. A notebook's current files are a fold over its rows, like an episode.
 - A **revision** is a sequence number.
-- The Game Server opens the Memory DB **read-only**. Only memory sessions ([reflection](../../glossary.md#reflection), [compaction](../../glossary.md#compaction)), run from the CLI, write to it.
+- The Game Server opens the Memory DB **read-only**. Only [memory sessions](../../glossary.md#memory-session) ([reflection](../../glossary.md#reflection), [compaction](../../glossary.md#compaction)), run from the CLI, write to it.
 - The models' notebook tools are unchanged: they still see files and paths. Path safety applies to these virtual paths.
 - An export command writes the current notebooks out as markdown files for reading. Those files are a view, not the source.
 

@@ -6,6 +6,8 @@ Date: 2026-10-26
 
 Accepted
 
+Amended by [ADR 26](0026-memory-sessions-use-native-tool-calling.md), for [memory sessions](../../glossary.md#memory-session), and [ADR 30](0030-outside-games-are-played-from-the-screen-through-a-harness.md), for [outside games](../../glossary.md#outside-game)
+
 ## Context
 
 Keeping a running [conversation](../../glossary.md#conversation) per [seat](../../glossary.md#seat) would differ between providers and drift from the [event log](../../glossary.md#event-log).

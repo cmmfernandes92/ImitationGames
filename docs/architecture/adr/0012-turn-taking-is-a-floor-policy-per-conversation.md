@@ -6,6 +6,8 @@ Date: 2026-10-26
 
 Accepted
 
+Amended by [ADR 28](0028-social-episodes-are-one-hosted-module-with-kinds.md)
+
 ## Context
 
 The legacy draft presented urgency bidding as how the whole system decides who speaks. Different [modules](../../glossary.md#module) need different turn-taking: Werewolf's [day discussion](../../games/werewolf/glossary.md#day-discussion) suits bidding, a [wolf meeting](../../games/werewolf/glossary.md#wolf-meeting) suits alternating turns, a future Monopoly is mostly fixed game turns with occasional negotiation, and in a hangout the [host](../../glossary.md#host) may choose speakers.

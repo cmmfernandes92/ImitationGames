@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="505" viewBox="0 0 960 505" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title>The code in rings: domain, ports, application and adapters, every import pointing inward</title>
+  <defs>
+    <radialGradient id="core" cx="0.4" cy="0.35" r="0.75">
+      <stop offset="0" stop-color="#FFE2B0"/>
+      <stop offset="0.55" stop-color="#E8A048"/>
+      <stop offset="1" stop-color="#9A4F17"/>
+    </radialGradient>
+    <marker id="head" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#E2BD72"/>
+    </marker>
+  </defs>
+  <rect width="960" height="505" rx="20" fill="#121016"/>
+
+  <text x="40" y="52" font-size="22" font-weight="600" fill="#F1E7D6">The code in rings</text>
+  <text x="40" y="78" font-size="15" fill="#9C9284">Every import points inward. The build fails when one doesn't.</text>
+
+  <!-- the rings -->
+  <g stroke="#C9A45C" stroke-opacity="0.45" stroke-width="1.2">
+    <circle cx="255" cy="290" r="175" fill="#1C1922"/>
+    <circle cx="255" cy="290" r="128" fill="#241F2A"/>
+    <circle cx="255" cy="290" r="84" fill="#2D2633"/>
+    <circle cx="255" cy="290" r="44" fill="url(#core)" stroke-opacity="0.8"/>
+  </g>
+  <g font-size="11.5" letter-spacing="2" fill="#C9A45C" text-anchor="middle" font-weight="600">
+    <text x="255" y="143">ADAPTERS</text>
+    <text x="255" y="188">APPLICATION</text>
+    <text x="255" y="230">PORTS</text>
+  </g>
+  <text x="255" y="294" font-size="11.5" letter-spacing="2" fill="#3A1D07" text-anchor="middle" font-weight="700">DOMAIN</text>
+
+  <!-- imports point inward -->
+  <line x1="112" y1="433" x2="214" y2="331" stroke="#E2BD72" stroke-width="2" stroke-linecap="round" marker-end="url(#head)"/>
+  <line x1="398" y1="433" x2="296" y2="331" stroke="#E2BD72" stroke-width="2" stroke-linecap="round" marker-end="url(#head)"/>
+
+  <!-- what lives where -->
+  <g>
+    <circle cx="492" cy="130" r="8" fill="url(#core)" stroke="#C9A45C" stroke-opacity="0.8"/>
+    <text x="512" y="135" font-size="16" font-weight="600" fill="#F1E7D6">Domain</text>
+    <text x="512" y="157" font-size="14" fill="#A79D8F">Pure types and rules, no I/O: the core, the mechanics,</text>
+    <text x="512" y="175" font-size="14" fill="#A79D8F">each module's rules, the notebook's rules.</text>
+
+    <circle cx="492" cy="200" r="8" fill="#2D2633" stroke="#C9A45C" stroke-opacity="0.6"/>
+    <text x="512" y="205" font-size="16" font-weight="600" fill="#F1E7D6">Ports</text>
+    <text x="512" y="227" font-size="14" fill="#A79D8F">Interfaces the application owns:</text>
+    <text x="512" y="245" font-size="14" fill="#A79D8F">Agent, ModelProvider, EventStore, Clock…</text>
+
+    <circle cx="492" cy="270" r="8" fill="#241F2A" stroke="#C9A45C" stroke-opacity="0.6"/>
+    <text x="512" y="275" font-size="16" font-weight="600" fill="#F1E7D6">Application</text>
+    <text x="512" y="297" font-size="14" fill="#A79D8F">Use cases: the episode runner, projections,</text>
+    <text x="512" y="315" font-size="14" fill="#A79D8F">the prompt renderer, memory sessions.</text>
+
+    <circle cx="492" cy="340" r="8" fill="#1C1922" stroke="#C9A45C" stroke-opacity="0.6"/>
+    <text x="512" y="345" font-size="16" font-weight="600" fill="#F1E7D6">Adapters</text>
+    <text x="512" y="367" font-size="14" fill="#A79D8F">Model providers, SQLite stores, the WebSocket</text>
+    <text x="512" y="385" font-size="14" fill="#A79D8F">transport, the 3D client.</text>
+
+    <rect x="483" y="402" width="18" height="12" rx="4" fill="none" stroke="#C9A45C" stroke-opacity="0.8"/>
+    <text x="512" y="415" font-size="16" font-weight="600" fill="#F1E7D6">Composition roots</text>
+    <text x="512" y="437" font-size="14" fill="#A79D8F">apps/cli and apps/server, outside the rings: the only</text>
+    <text x="512" y="455" font-size="14" fill="#A79D8F">code that knows concrete adapters, and wires them in.</text>
+  </g>
+
+  <text x="40" y="487" font-size="13" fill="#7F776B">Checked on every build: dependency-cruiser (npm run lint:deps) and packages/core/test/principles.test.ts.</text>
+</svg>

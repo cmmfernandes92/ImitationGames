@@ -6,6 +6,8 @@ Date: 2026-10-26
 
 Accepted
 
+Amended by [ADR 27](0027-what-opens-after-an-episode.md)
+
 ## Context
 
 Several consumers read the same [episode](../../glossary.md#episode): each [seat](../../glossary.md#seat)'s prompts, the screen when the [operator](../../glossary.md#operator) plays, the screen when they spectate, the txt log, the [archive](../../glossary.md#archive), analytics. Each may see a different subset. Stripping fields out of objects later is fragile.

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="305" viewBox="0 0 960 305" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title>One turn: ask, see, answer, check, record</title>
+  <rect width="960" height="305" rx="20" fill="#121016"/>
+
+  <text x="40" y="52" font-size="22" font-weight="600" fill="#F1E7D6">One turn</text>
+  <text x="40" y="78" font-size="15" fill="#9C9284">How a seat is asked, and what the log keeps.</text>
+
+  <line x1="110" y1="140" x2="850" y2="140" stroke="#C9A45C" stroke-opacity="0.35" stroke-width="2"/>
+  <g fill="none" stroke="#C9A45C" stroke-opacity="0.8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M198 134 L205 140 L198 146"/>
+    <path d="M383 134 L390 140 L383 146"/>
+    <path d="M568 134 L575 140 L568 146"/>
+    <path d="M753 134 L760 140 L753 146"/>
+  </g>
+
+  <g text-anchor="middle">
+    <g>
+      <circle cx="110" cy="140" r="22" fill="#1E1A22" stroke="#C9A45C" stroke-width="1.5"/>
+      <text x="110" y="146" font-size="16" font-weight="600" fill="#E9C77F">1</text>
+      <text x="110" y="200" font-size="17" font-weight="600" fill="#F1E7D6">Ask</text>
+      <text x="110" y="225" font-size="13.5" fill="#A79D8F">The runner sends one</text>
+      <text x="110" y="244" font-size="13.5" fill="#A79D8F">seat a typed request.</text>
+    </g>
+    <g>
+      <circle cx="295" cy="140" r="22" fill="#1E1A22" stroke="#C9A45C" stroke-width="1.5"/>
+      <text x="295" y="146" font-size="16" font-weight="600" fill="#E9C77F">2</text>
+      <text x="295" y="200" font-size="17" font-weight="600" fill="#F1E7D6">See</text>
+      <text x="295" y="225" font-size="13.5" fill="#A79D8F">The rules, its own mind,</text>
+      <text x="295" y="244" font-size="13.5" fill="#A79D8F">only what its seat saw.</text>
+    </g>
+    <g>
+      <circle cx="480" cy="140" r="22" fill="#1E1A22" stroke="#C9A45C" stroke-width="1.5"/>
+      <text x="480" y="146" font-size="16" font-weight="600" fill="#E9C77F">3</text>
+      <text x="480" y="200" font-size="17" font-weight="600" fill="#F1E7D6">Answer</text>
+      <text x="480" y="225" font-size="13.5" fill="#A79D8F">The model fills in</text>
+      <text x="480" y="244" font-size="13.5" fill="#A79D8F">one fixed form.</text>
+    </g>
+    <g>
+      <circle cx="665" cy="140" r="22" fill="#1E1A22" stroke="#C9A45C" stroke-width="1.5"/>
+      <text x="665" y="146" font-size="16" font-weight="600" fill="#E9C77F">4</text>
+      <text x="665" y="200" font-size="17" font-weight="600" fill="#F1E7D6">Check</text>
+      <text x="665" y="225" font-size="13.5" fill="#A79D8F">A bad answer gets one</text>
+      <text x="665" y="244" font-size="13.5" fill="#A79D8F">repair, then a fallback.</text>
+    </g>
+    <g>
+      <circle cx="850" cy="140" r="22" fill="#1E1A22" stroke="#C9A45C" stroke-width="1.5"/>
+      <text x="850" y="146" font-size="16" font-weight="600" fill="#E9C77F">5</text>
+      <text x="850" y="200" font-size="17" font-weight="600" fill="#F1E7D6">Record</text>
+      <text x="850" y="225" font-size="13.5" fill="#A79D8F">One event joins the log,</text>
+      <text x="850" y="244" font-size="13.5" fill="#A79D8F">saying who may see it.</text>
+    </g>
+  </g>
+
+  <text x="40" y="285" font-size="13" fill="#7F776B">A model's thinking never enters the game: it goes to telemetry. The ending is checked after every event.</text>
+</svg>
