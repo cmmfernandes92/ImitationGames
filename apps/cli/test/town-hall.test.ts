@@ -1,4 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, describe, expect, it } from "vitest";
 import { runEpisode } from "@ig/core/application";
 import type { Seat } from "@ig/core/domain";
 import type { EventStore } from "@ig/core/ports";
@@ -16,7 +19,9 @@ import { runAftermath, runPreparedTownHall, terminalSpeaker } from "../src/town-
 
 const clock = { now: () => "2026-12-05T12:00:00.000Z" };
 const scratch = { db: "/scratch/match.db", notebookDb: "/scratch/memory.db" };
-const quiet = { db: ":memory:", logs: "/private/tmp/claude-501/s/304173966683/scratchpad/th-test-logs", budgetUsd: 1, quiet: true, clock, print: () => {} };
+const logs = mkdtempSync(join(tmpdir(), "ig-town-hall-"));
+afterAll(() => rmSync(logs, { recursive: true, force: true }));
+const quiet = { db: ":memory:", logs, budgetUsd: 1, quiet: true, clock, print: () => {} };
 
 async function playMatch(store: EventStore, episodeId = "ww", canon = false, seats: readonly Seat[] = FAMOUS_WOLVES) {
   await runEpisode({ module: werewolf, episodeId, seed: episodeId, seats, agents: scriptedAgents(seats, episodeId), store, clock, ...(canon ? { canon: true } : {}) });
