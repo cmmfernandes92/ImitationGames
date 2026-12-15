@@ -1,0 +1,27 @@
+Episode golden-gathering: town-hall town-hall-v2, seed golden, seats Claude Haiku, GPT Terra, Gemini Hydrogen
+  A gathering opens, hosted by The host: floor moderated; budget 3; words asked 100, cut above 150. Present: Claude Haiku, GPT Terra, Gemini Hydrogen
+
+== Round 1 · hall
+  HOST: Welcome, all of you.
+  → GPT Terra (moderated)
+  GPT Terra: Claude Haiku, I heard you. I have one thing to add, and then I'm done.
+  → Claude Haiku (moderated)
+  Claude Haiku: Gemini Hydrogen, I heard you. I have one thing to add, and then I'm done.
+  Closed (host)
+Episode closed: the town hall closed
+
+Episode golden-aftermath: town-hall town-hall-v2, seed golden, seats Claude Haiku, GPT Terra, Gemini Hydrogen
+  An aftermath opens, hosted by The host: floor in-turn; budget 3; words asked 200, cut above 300; after Werewolf match ww-1. Present: Claude Haiku, GPT Terra, Gemini Hydrogen
+  [Claude Haiku] given their record of ww-1 (32 characters)
+  [GPT Terra] given their record of ww-1 (34 characters)
+  [Gemini Hydrogen] given their record of ww-1 (36 characters)
+
+== Round 1 · hall
+  → Claude Haiku (round-robin)
+  Claude Haiku: Gemini Hydrogen, I heard you. I have one thing to add, and then I'm done.
+  → GPT Terra (round-robin)
+  GPT Terra: Claude Haiku, I heard you. I have one thing to add, and then I'm done.
+  → Gemini Hydrogen (round-robin)
+  Gemini Hydrogen: GPT Terra, I heard you. I have one thing to add, and then I'm done.
+  Closed (turns)
+Episode closed: the town hall closed

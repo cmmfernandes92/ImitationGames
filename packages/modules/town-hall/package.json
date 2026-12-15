@@ -1,0 +1,17 @@
+{
+  "name": "@ig/town-hall",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./scripted": "./src/scripted.ts",
+    "./presentation": "./src/presentation/index.ts",
+    "./prompt": "./src/prompt/index.ts",
+    "./contract": "./src/contract.ts"
+  },
+  "dependencies": {
+    "@ig/core": "*",
+    "@ig/mechanics": "*",
+    "zod": "^4.6.7"
+  }
+}
