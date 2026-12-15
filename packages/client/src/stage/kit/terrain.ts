@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { M } from "./nature-materials.ts";
+import { natureMaterials } from "./nature-materials.ts";
 import { range, type Random } from "./rng.ts";
 
 /* ------------------------------------------------------------------ *
@@ -76,7 +76,7 @@ function ridgeShape(r: Random, { width, height, peaks = 3, base = 30 }: { width:
 /** One flat ridge panel, standing on the ground, turned to face the origin. */
 export function makeRidge(r: Random, { width = 180, height = 110, peaks = 3, distance = 220, angle = 0, tone = 0.5 } = {}) {
   const geo = new THREE.ShapeGeometry(ridgeShape(r, { width, height, peaks }));
-  const mat = M.mountain.clone();
+  const mat = natureMaterials().mountain.clone();
   mat.color = new THREE.Color(0x4e545e).lerp(new THREE.Color(0x9aa1ab), tone);  // aerial perspective
   const m = new THREE.Mesh(geo, mat);
   m.name = 'ridge';
@@ -119,7 +119,7 @@ export function makeMountainRange(r: Random): THREE.Group {
 
 /** Ground far beyond the place itself. */
 export function makeTerrain(): THREE.Mesh {
-  const m = new THREE.Mesh(new THREE.CircleGeometry(420, 64), M.terrain);
+  const m = new THREE.Mesh(new THREE.CircleGeometry(420, 64), natureMaterials().terrain);
   m.name = 'terrain';
   m.rotation.x = -Math.PI / 2;
   m.position.y = -0.5;

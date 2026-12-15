@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import type { Point, Triple } from "../builder.ts";
 import { EMITTER_LIGHT, type EmitterKind, type EmitterLight, type Surface } from "../emitters.ts";
-import { merge, NIGHT_FINISH, type Loose } from "../layout-util.ts";
+import { merge, NIGHT_FINISH, type Loose } from "../recipes/layout-util.ts";
 import type { RecipeOverrides } from "../materials.ts";
 import { OUTSIDE, type OutsideOptions } from "../outside.ts";
 import { RESIDENT, type ResidentOptions } from "../resident.ts";

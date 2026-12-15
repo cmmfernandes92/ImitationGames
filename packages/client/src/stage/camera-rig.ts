@@ -1,15 +1,20 @@
 import CameraControls from "camera-controls";
 import * as THREE from "three";
-import type { Framing } from "./place.ts";
+import type { Framing, PlaceCamera } from "./place.ts";
 
 CameraControls.install({ THREE });
 
+/** The subset of a place's camera style that the rig itself applies. */
+export type CameraRigStyle = Pick<PlaceCamera, "glide" | "sway">;
+
 /**
  * The camera rig, on camera-controls. The Director sends it to framings; between beats it stays
- * where it was put, with a slow sway so a held shot is never dead still. The viewer doesn't steer:
+ * where it was put, with a slow sway when the place asks for one. The viewer doesn't steer:
  * the screen is the stream.
  */
 export interface CameraRig {
+  /** Applies a place's default glide and idle sway on entry. */
+  configure(style: CameraRigStyle): void;
   /** Glide to a framing. Returns the seconds the move is given. */
   go(framing: Framing): number;
   /** Cut to a framing at once. */
@@ -17,11 +22,6 @@ export interface CameraRig {
   update(dt: number): void;
   dispose(): void;
 }
-
-const GLIDE_SECONDS = 1.0;
-/** How far a held shot sways either way, in radians, and how long one sway takes. */
-const SWAY = 0.035;
-const SWAY_SECONDS = 26;
 
 /** Which way a camera at `from` looks to see `to`, and how far off `to` is. */
 function heading(from: THREE.Vector3, to: THREE.Vector3): { yaw: number; pitch: number; reach: number } {
@@ -37,15 +37,27 @@ export function makeCameraRig(camera: THREE.PerspectiveCamera, dom: HTMLElement)
   controls.enabled = false; // nobody steers
   controls.restThreshold = 0.05;
   let t = 0;
-  const sway = () => Math.sin((t / SWAY_SECONDS) * Math.PI * 2) * SWAY;
+  let style: CameraRigStyle = { glide: 0, sway: { angle: 0, seconds: 0 } };
+  const sway = () => (style.sway.angle === 0 || style.sway.seconds <= 0 ? 0 : Math.sin((t / style.sway.seconds) * Math.PI * 2) * style.sway.angle);
+  /** A moving shot under way: the framing's own path, and how far along it the camera is. */
+  let path: { readonly follow: NonNullable<Framing["follow"]>; t: number; readonly time: number } | null = null;
   /** A straight move under way: from where the camera was to the framing asked for. */
   let line: { readonly p0: THREE.Vector3; readonly q0: THREE.Vector3; readonly p1: THREE.Vector3; readonly q1: THREE.Vector3; t: number; readonly time: number } | null = null;
   const _p = new THREE.Vector3(), _q = new THREE.Vector3();
 
   return {
+    configure(next) {
+      style = next;
+    },
     go(framing) {
-      const time = framing.time ?? GLIDE_SECONDS;
+      const time = framing.time ?? style.glide;
       const { position: p, target: q } = framing;
+      path = null;
+      if (framing.follow) {
+        line = null;
+        path = { follow: framing.follow, t: 0, time };
+        return time;
+      }
       if (framing.straight) {
         // from wherever the camera is now, a move under way included
         line = { p0: controls.getPosition(new THREE.Vector3(), false), q0: controls.getTarget(new THREE.Vector3(), false), p1: p.clone(), q1: q.clone(), t: 0, time };
@@ -65,6 +77,7 @@ export function makeCameraRig(camera: THREE.PerspectiveCamera, dom: HTMLElement)
     },
     cut(framing) {
       line = null;
+      path = null;
       const { position: p, target: q } = framing;
       void controls.setLookAt(p.x, p.y, p.z, q.x, q.y, q.z, false);
       controls.rotate(sway(), 0, false);
@@ -72,7 +85,12 @@ export function makeCameraRig(camera: THREE.PerspectiveCamera, dom: HTMLElement)
     update(dt) {
       const before = sway();
       t += dt;
-      if (line) {
+      if (path) {
+        path.t = Math.min(path.t + dt, path.time);
+        const { position: p, target: q } = path.follow(path.t);
+        void controls.setLookAt(p.x, p.y, p.z, q.x, q.y, q.z, false);
+        if (path.t >= path.time) path = null; // it stays where the path ends
+      } else if (line) {
         line.t += dt;
         const k = ease(Math.min(line.t / line.time, 1));
         // the position goes along the line; the heading turns from the one to the other, the short way, so a

@@ -61,6 +61,11 @@ export interface OrbOptions {
   readonly light?: boolean;
   readonly seed?: number;
   readonly hq?: boolean;
+  /**
+   * A unit sphere to draw the body with, shared by many orbs: a place that draws far orbs coarser swaps
+   * `body.geometry` itself, and disposes what it made. Absent: the orb's own fine sphere.
+   */
+  readonly sphere?: THREE.BufferGeometry;
 }
 
 export type Orb = ReturnType<typeof makeOrb>;
@@ -190,7 +195,7 @@ function makeBlobShadow() {
  *           every point light costs every lit pixel in the scene)
  * Returns { group, body, eyeLight, update(dt), setStone(recipe), setEyes(spec), lookAt(v), blink() }
  */
-export function makeOrb({ stone = STONES.pearl, eyes = EYES.ember, float = FLOAT, radius = 0.75, shadow = true, light = true, seed = 1, hq = false }: OrbOptions = {}) {
+export function makeOrb({ stone = STONES.pearl, eyes = EYES.ember, float = FLOAT, radius = 0.75, shadow = true, light = true, seed = 1, hq = false, sphere }: OrbOptions = {}) {
   const group = new THREE.Group();       // origin = the spot on the ground the orb hovers over
   group.name = 'orb';
   const hover = new THREE.Group();       // animated offset + orientation
@@ -198,7 +203,8 @@ export function makeOrb({ stone = STONES.pearl, eyes = EYES.ember, float = FLOAT
 
   const eu = eyeUniforms();
   const mat = makeStoneMaterial(stone, { hq, inlay: { name: 'orb-eyes', uniforms: eu, glsl: EYE_GLSL } });
-  const body = new THREE.Mesh(new THREE.SphereGeometry(1, 160, 120), mat);
+  const own = !sphere;
+  const body = new THREE.Mesh(sphere ?? new THREE.SphereGeometry(1, 160, 120), mat);
   body.scale.setScalar(radius);
   body.castShadow = false;               // static shadow maps in the scenes; blob + eye light instead
   body.receiveShadow = true;
@@ -212,6 +218,7 @@ export function makeOrb({ stone = STONES.pearl, eyes = EYES.ember, float = FLOAT
   const blob = shadow ? makeBlobShadow() : null;
   if (blob) { blob.position.y = 0.004; group.add(blob); }
 
+  let shown = true;
   let eyeSpec = eyes;
   function setEyes(e: EyeSpec): void {
     eyeSpec = e;
@@ -222,10 +229,18 @@ export function makeOrb({ stone = STONES.pearl, eyes = EYES.ember, float = FLOAT
     eu.uEyeCut.value.set(e.depth, e.tilt, e.glow ?? 0, e.clear ?? 0);
     eu.uEyeCalm.value = e.calm ?? 0;
     eyeLight.color.set(e.light.color);
-    eyeLight.intensity = e.light.intensity;
+    eyeLight.intensity = shown ? e.light.intensity : 0;
     eyeLight.distance = e.light.distance;
   }
   setEyes(eyes);
+
+  /** Shows or hides the orb without toggling its group or light (keeping the scene's light count unchanged). */
+  function setVisible(on: boolean): void {
+    shown = on;
+    body.visible = on;
+    if (blob) blob.visible = on;
+    eyeLight.intensity = on ? eyeSpec.light.intensity * (0.15 + 0.85 * eu.uEyeGlow.value.x) : 0;
+  }
 
   // ---- float ----
   const noises = Array.from({ length: 9 }, (_, i) => noise1(seed * 13.7 + i));
@@ -273,7 +288,7 @@ export function makeOrb({ stone = STONES.pearl, eyes = EYES.ember, float = FLOAT
     }
     open = Math.pow(open, 0.6);
     eu.uEyeGlow.value.x = open;
-    eyeLight.intensity = eyeSpec.light.intensity * (0.15 + 0.85 * open);
+    eyeLight.intensity = shown ? eyeSpec.light.intensity * (0.15 + 0.85 * open) : 0;
 
     if (blob) {
       const lift = hover.position.y - radius;    // underside above the ground
@@ -287,12 +302,24 @@ export function makeOrb({ stone = STONES.pearl, eyes = EYES.ember, float = FLOAT
 
   return {
     group, body, hover, eyeLight, material: mat, radius,
+    /** How high its middle floats over the group's origin, at rest: a nameplate stands there. */
+    rest: radius + float.height,
     update,
     setStone: (s: StoneRecipe) => setStone(mat, s),
     setEyes,
+    setVisible,
     /** Turn the face toward a point in the world, or (null) let it rest. */
     lookAt(v: THREE.Vector3 | null): void { if (v) { gaze.copy(v); hasGaze = true; } else hasGaze = false; },
     blink() { nextBlink = 0; },
     get eyes() { return eyeSpec; },
+    /** Frees the orb's own geometry and materials (a shared sphere and the blob's falloff texture stay). */
+    dispose(): void {
+      if (own) body.geometry.dispose();
+      mat.dispose();
+      if (blob) {
+        blob.geometry.dispose();
+        (blob.material as THREE.Material).dispose();
+      }
+    },
   };
 }

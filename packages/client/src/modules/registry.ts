@@ -1,4 +1,6 @@
 import type { ModulePresentation } from "./presentation.ts";
+import { hungerGamesPresentation } from "./hunger-games/index.ts";
+import { townHallPresentation } from "./town-hall/index.ts";
 import { werewolfPresentation } from "./werewolf/index.ts";
 
 /**
@@ -7,6 +9,8 @@ import { werewolfPresentation } from "./werewolf/index.ts";
  */
 const PRESENTATIONS: Readonly<Record<string, ModulePresentation<never>>> = {
   [werewolfPresentation.moduleId]: werewolfPresentation as unknown as ModulePresentation<never>,
+  [townHallPresentation.moduleId]: townHallPresentation as unknown as ModulePresentation<never>,
+  [hungerGamesPresentation.moduleId]: hungerGamesPresentation as unknown as ModulePresentation<never>,
 };
 
 export function presentationFor(moduleId: string): ModulePresentation<unknown> | undefined {

@@ -18,6 +18,8 @@ export interface Sound {
   play(ambience: Ambience | undefined): void;
   /** Call from a user gesture: lets the browser start the sound. */
   unlock(): void;
+  /** Dips the ambience under a voice (true), or brings it back (false). Calling it with the same value does nothing. */
+  duck(on: boolean): void;
   dispose(): void;
 }
 
@@ -26,6 +28,13 @@ const AHEAD = 2.0;
 /** Seconds one ambience takes to give way to the next. */
 const FADE = 1.6;
 const VOLUME = 0.8;
+/**
+ * How far the ambience dips while a voice speaks (about −9 dB), and how fast it goes down and comes back. Voices are
+ * levelled to about −20 dBFS, and the loudest loops sit near that, so without the dip they would bury the speech.
+ */
+const DUCK = 0.35;
+const DUCK_DOWN = 0.25;
+const DUCK_UP = 0.8;
 
 interface Voice {
   readonly ambience: Ambience;
@@ -43,6 +52,8 @@ export function createSound(): Sound {
   let wanted: Ambience | undefined;
   let current: Voice | undefined;
   const voices = new Map<string, Voice>();
+  let ducked = false;
+  const level = (voice: Voice) => (voice.ambience.volume ?? VOLUME) * (ducked ? DUCK : 1);
 
   function voiceFor(audio: AudioContext, ambience: Ambience): Voice {
     const known = voices.get(ambience.url);
@@ -62,11 +73,11 @@ export function createSound(): Sound {
     return voice;
   }
 
-  function fade(audio: AudioContext, voice: Voice, to: number): void {
+  function fade(audio: AudioContext, voice: Voice, to: number, seconds = FADE): void {
     const t = audio.currentTime;
     voice.gain.gain.cancelScheduledValues(t);
     voice.gain.gain.setValueAtTime(voice.gain.gain.value, t);
-    voice.gain.gain.linearRampToValueAtTime(to, t + FADE);
+    voice.gain.gain.linearRampToValueAtTime(to, t + seconds);
   }
 
   /** Makes what is heard match what is wanted. */
@@ -79,7 +90,7 @@ export function createSound(): Sound {
     current = wanted ? voiceFor(ctx, wanted) : undefined;
     if (current) {
       current.stopAt = null;
-      fade(ctx, current, current.ambience.volume ?? VOLUME);
+      fade(ctx, current, level(current));
     }
   }
 
@@ -120,6 +131,11 @@ export function createSound(): Sound {
       ctx ??= new AudioContext();
       void ctx.resume();
       turn();
+    },
+    duck(on) {
+      if (on === ducked) return;
+      ducked = on;
+      if (ctx && current && current.stopAt === null) fade(ctx, current, level(current), on ? DUCK_DOWN : DUCK_UP);
     },
     dispose() {
       clearInterval(timer);

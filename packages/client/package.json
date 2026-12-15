@@ -6,6 +6,7 @@
     "@ig/core": "*",
     "@preact/signals": "2.11.3",
     "camera-controls": "3.1.2",
+    "postprocessing": "6.39.5",
     "preact": "10.29.8",
     "three": "0.184.0"
   },

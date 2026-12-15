@@ -12,7 +12,6 @@ export function merge<T>(base: T, over: Loose<T> | undefined): T {
   return out as T;
 }
 
-
 /** The finish of a place at night, unless its layout says otherwise. */
 export const NIGHT_FINISH = {
   bloom: { strength: 0.35, radius: 0.6, threshold: 0.85 },

@@ -34,42 +34,13 @@ body {
   opacity: 1;
 }
 
-.line {
-  position: absolute;
-  left: 50%;
-  bottom: 7%;
-  transform: translateX(-50%);
-  width: min(76ch, 86vw);
-  padding: 14px 20px;
-  background: rgba(8, 8, 10, 0.72);
-  border-left: 2px solid #f4f1ea;
-  text-wrap: pretty;
-}
-.line .who {
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  margin-bottom: 6px;
-}
-.line .note {
-  opacity: 0.6;
-}
-.line-aside {
-  border-left-color: #c9a8ff;
-  font-style: italic;
-}
-.line-narration {
-  border-left: 0;
-  text-align: center;
-  background: rgba(8, 8, 10, 0.55);
-}
-
 .card {
   position: absolute;
   inset: 0;
   display: grid;
   place-content: center;
   text-align: center;
+  padding: 0 6vw;
   background: rgba(0, 0, 0, 0.35);
 }
 .card-text {
@@ -113,4 +84,230 @@ body {
   letter-spacing: 0.06em;
   opacity: 0.45;
   mix-blend-mode: difference;
+}
+
+/* The host's page (ADR 28). Square and opaque on purpose: see-through rounded DOM moving over the WebGL
+   canvas has crashed Chrome's GPU process on the MacBook. */
+.host {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  color: #f4f1ea;
+}
+.host button,
+.host textarea {
+  pointer-events: auto;
+  font: inherit;
+  color: #f4f1ea;
+  background: #101014;
+  border: 1px solid #5d5870;
+  border-radius: 0;
+}
+/* Disabled stays opaque: a darker colour, never transparency over the canvas. */
+.host button:disabled,
+.host textarea:disabled {
+  color: #77737f;
+  background: #0b0b0e;
+  border-color: #34313d;
+}
+.host-labels {
+  position: absolute;
+  inset: 0;
+}
+.host-label {
+  position: absolute;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.host-label span {
+  background: #08080a;
+  padding: 2px 6px;
+}
+.host-talk {
+  padding: 2px 10px;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+}
+.host-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  width: min(96ch, 94vw);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: stretch;
+}
+.host-box {
+  flex: 1 1 40ch;
+  resize: none;
+  padding: 8px 10px;
+}
+.host-bar button {
+  padding: 6px 12px;
+}
+.host-toggle.on {
+  background: #2b2738;
+}
+.host-picture-chip {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  pointer-events: auto;
+  background: #101014;
+  border: 1px solid #5d5870;
+  font-size: 12px;
+}
+.host-picture-thumb {
+  width: 36px;
+  height: 36px;
+  object-fit: cover;
+  background: #08080a;
+  border: 1px solid #34313d;
+}
+.host-picture-chip span {
+  flex: 1;
+}
+.host-picture-remove {
+  padding: 2px 8px;
+}
+.host-error {
+  flex-basis: 100%;
+  background: #2a0f12;
+  padding: 4px 10px;
+}
+.host-history {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  bottom: 120px;
+  width: min(52ch, 40vw);
+  overflow-y: auto;
+  pointer-events: auto;
+  background: #08080a;
+  border: 1px solid #5d5870;
+  padding: 10px 12px;
+  font-size: 13px;
+}
+.host-history-line {
+  margin-bottom: 8px;
+}
+.host-history-narration,
+.host-history-aside {
+  opacity: 0.7;
+  font-style: italic;
+}
+
+/* Module standing overlay slot: steps aside during cinematic beats. */
+.overlay-module {
+  transition: opacity 0.5s;
+}
+.overlay-module.away {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Temporary preview timeline strip (`?timeline`): opaque, square, updated only when the active event changes. */
+.timeline {
+  --gold: #dcb46a;
+  --gold-dim: #a48248;
+  --cream: #f3ead8;
+  --ink: #0d0a0b;
+  --display: "Antonio", "Arial Narrow", "Helvetica Neue", sans-serif;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 32px;
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 14px;
+  background: var(--ink);
+  border-top: 1px solid #3a2e1c;
+  font: 400 11px/1 var(--display);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--gold-dim);
+}
+.timeline button {
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+}
+.timeline-play {
+  width: 46px;
+  text-align: left;
+  color: var(--cream);
+}
+.timeline-track {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.timeline-chapter {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.timeline-chapter span {
+  margin-right: 6px;
+  color: #6f5a36;
+}
+.timeline-chapter button {
+  width: 7px;
+  height: 12px;
+  background: #3a2e1c;
+}
+.timeline-chapter button.done {
+  background: var(--gold-dim);
+}
+.timeline-chapter button.now {
+  background: var(--cream);
+  height: 18px;
+}
+.timeline-chapter button:hover,
+.timeline-chapter button:focus-visible {
+  background: var(--gold);
+  outline: none;
+}
+.timeline-title {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--cream);
+}
+.timeline-buttons {
+  display: flex;
+  gap: 14px;
+}
+.timeline-buttons button[aria-pressed="true"] {
+  color: var(--cream);
+}
+.timeline-buttons button:hover,
+.timeline-play:hover {
+  color: var(--gold);
+}
+.timeline kbd {
+  font: inherit;
+  color: #6f5a36;
+  margin-right: 5px;
 }

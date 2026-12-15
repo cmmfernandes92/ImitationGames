@@ -1,0 +1,49 @@
+.line {
+  position: absolute;
+  left: 50%;
+  bottom: 7%;
+  transform: translateX(-50%);
+  width: min(76ch, 86vw);
+  padding: 14px 20px;
+  background: rgba(8, 8, 10, 0.72);
+  border-left: 2px solid #f4f1ea;
+  text-wrap: pretty;
+}
+/* A caption of a voiced line, like a film subtitle: a narrower box, two balanced lines at most. */
+.line.caption {
+  width: auto;
+  max-width: min(46ch, 86vw);
+  text-wrap: balance;
+}
+.line .who {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.line .note {
+  opacity: 0.6;
+}
+.line-aside {
+  border-left-color: #c9a8ff;
+  font-style: italic;
+}
+.line-whisper {
+  border-left-color: #8fb7ff;
+  font-style: italic;
+}
+.line-choice {
+  border-left-color: #e0c27a;
+}
+.line-narration {
+  border-left: 0;
+  text-align: center;
+  background: rgba(8, 8, 10, 0.55);
+}
+/* Subtitles sit above the host's bar and preview timeline strip. */
+.host-viewer .line {
+  bottom: 110px;
+}
+.has-timeline .line {
+  bottom: 58px;
+}

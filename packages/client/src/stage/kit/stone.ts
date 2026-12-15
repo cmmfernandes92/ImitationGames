@@ -26,6 +26,17 @@ import * as THREE from "three";
  *             kept to the cap facing `zone` (reach −1 = anywhere)
  *   flecks  — { color, scale, threshold, amount, metal }: tiny sparkles (pyrite, mica)
  *   facets  — { scale, amount, glint, roughSpread }: a crystal mosaic, each face its own tint and finish
+ * Optional, for stones one can partly see into. None of it is see-through: it is drawn where the eye's ray
+ * would go once inside the stone, so it slides against the surface as the view turns.
+ *   veils   — { color, amount, scale, depth }: sheets of cloud floating below the surface
+ *   plates  — { size, tilt, amount, share, reach, flash }: cleavage blocks seen through the stone, as faint
+ *             brighter rectangles and steps at several depths; `flash`: they brighten as they turn to the eye
+ *   core    — { color, edge, amount, focus, rim, self }: a light held in the middle, thinning to a lit rim
+ *   shimmer — { color, amount, axis, spread, scatter, billow, self, drift }: a sheen that floats inside and moves
+ *             with the view (moonstone's blue). A broad glow, brightest where the stone is lit; `self`: the share
+ *             of it that shines unlit; `scatter`: how far the plates show in it
+ *   gradient.rough / gradient.cover — the gradient's side takes its own finish / hides the facets and plates
+ * The core's `self` is the share of it that shines on its own; the rest is only as bright as the stone is lit.
  * Anything busy stays off a face the inlay asks to keep clear.
  *
  * Bump: slopes come from screen-space derivatives of the height (cheap);
@@ -66,10 +77,20 @@ export interface StoneRecipe {
   readonly seed: number;
   readonly flow?: { readonly axis: Vec3; readonly stretch: number };
   readonly cracks?: { readonly cluster?: number; readonly continuity?: number; readonly jag?: number };
-  readonly gradient?: { readonly color: string; readonly dir?: Vec3; readonly range?: readonly [number, number]; readonly amount?: number; readonly wisp?: number };
+  readonly gradient?: { readonly color: string; readonly dir?: Vec3; readonly range?: readonly [number, number]; readonly amount?: number; readonly wisp?: number; readonly rough?: number; readonly cover?: number };
   readonly patches?: { readonly color: string; readonly scale?: number; readonly coverage?: number; readonly edge?: number; readonly rough?: number; readonly zone?: Vec3; readonly reach?: number; readonly breakup?: number };
   readonly flecks?: { readonly color: string; readonly scale?: number; readonly threshold?: number; readonly amount?: number; readonly metal?: number };
   readonly facets?: { readonly scale?: number; readonly amount?: number; readonly glint?: number; readonly roughSpread?: number };
+  /** Sheets of cloud below the surface. `depth`: how far below (object units). */
+  readonly veils?: { readonly color: string; readonly amount?: number; readonly scale?: number; readonly depth?: number };
+  /** Cleavage blocks, seen through the stone. `size`: a block's three sides (object units); `tilt`: how the lattice lies (radians
+   *  about x, y, z); `share`: how many of them are bright; `reach`: how deep one sees (1 ≈ the radius of a unit sphere). */
+  readonly plates?: { readonly size: Vec3; readonly tilt?: Vec3; readonly amount?: number; readonly share?: number; readonly reach?: number; readonly flash?: number };
+  /** A light held in the middle. `focus`: how tightly it gathers there; `rim`: light let through the thin edge, in the `edge` colour. */
+  readonly core?: { readonly color: string; readonly edge?: string; readonly amount?: number; readonly focus?: number; readonly rim?: number; readonly self?: number };
+  /** A sheen floating inside, seen when one looks into the stone along `axis`. `spread`: its width (radians). `drift`: how freely it
+   *  slides as the view turns (0: fixed on the stone where the axis comes out; 1: wherever the eye's ray runs along the axis). */
+  readonly shimmer?: { readonly color: string; readonly amount?: number; readonly axis?: Vec3; readonly spread?: number; readonly scatter?: number; readonly billow?: number; readonly self?: number; readonly drift?: number };
 }
 
 /** Extra GLSL a material carves into the stone's height field (the orb's eyes are one). */
@@ -217,6 +238,61 @@ const RECIPES = {
     surface: { rough: [0.26, 0.38], veinRough: 0.3, clearcoat: 0.3, clearcoatRoughness: 0.22, sheen: 0, sheenColor: '#000000', sheenRoughness: 0.5, iridescence: 0, env: 0.8 },
     seed: 67.1,
   },
+  /** Orange quartz, a stone there isn't: smoky quartz warmed with terracotta. A deep amber crown, glassy and faceted,
+   *  frosting to milky white at the base; clouds, golden planes and a lantern glow inside, golden flecks, a few rusty fractures. */
+  orange: {
+    base: '#d85400', mottle: '#8a2400', light: '#ff9a10', vein: '#a8641e', pit: '#5a2408',
+    mottleP: { scale: 1.2, amount: 0.7, light: 0.55, grain: 0.02 },
+    veins:   { scale: 1.1, width: 0.014, amount: 0.85, density: 0.34, halo: 0.35 },
+    hair:    { scale: 3.2, width: 0.008, amount: 0.4, density: 0.2, halo: 0.0, color: '#ffe0b0' },
+    pits:    { scale: 40, amount: 0.0, threshold: 0.9 },
+    warp: 0.5,
+    flow:    { axis: [0.2, 1, 0.1], stretch: 1.8 },
+    cracks:  { cluster: 0.5, continuity: 0.4, jag: 0.1 },
+    gradient: { color: '#fff8ee', dir: [-0.25, -1, 0.1], range: [-0.15, 0.45], amount: 0.95, wisp: 0.6, rough: 0.55, cover: 1 },
+    facets:  { scale: 2.0, amount: 0.5, glint: 0.1, roughSpread: 0.15 },
+    flecks:  { color: '#ffc94a', scale: 80, threshold: 0.7, amount: 0.9, metal: 1 },
+    veils:   { color: '#ff9a10', amount: 0.22, scale: 1.8, depth: 0.16 },
+    plates:  { size: [0.5, 0.4, 0.45], tilt: [0.4, 0.7, 0.3], amount: 0.5, share: 0.4, reach: 0.8, flash: 0.6 },
+    core:    { color: '#ff5a08', edge: '#fff4e6', amount: 0.3, focus: 6, rim: 2.5, self: 0.6 },
+    relief:  { lumps: 0.0012, veins: 0.0004, hair: 0.0, pits: 0.0 },
+    surface: { rough: [0.14, 0.26], veinRough: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.15, sheen: 0, sheenColor: '#000000', sheenRoughness: 0.5, iridescence: 0, env: 1.0 },
+    seed: 77.7,
+  },
+  /** Rainbow moonstone: a milky grey-white body one half sees into, faint cleavage plates showing through it at
+   *  several depths, a broad blue glow floating under the polish on one side. Nothing drawn on the surface. */
+  moonstone: {
+    base: '#bfbdb6', mottle: '#a09e9a', light: '#ffffff', vein: '#8a8a88', pit: '#6a6e76',
+    mottleP: { scale: 0.9, amount: 0.5, light: 0.4, grain: 0.0 },
+    veins:   { scale: 1.2, width: 0.006, amount: 0.0, density: 0.0, halo: 0.0 },
+    hair:    { scale: 4.0, width: 0.006, amount: 0.0, density: 0.0, halo: 0.0 },
+    pits:    { scale: 40, amount: 0.0, threshold: 0.9 },
+    warp: 0.3,
+    veils:   { color: '#f3f3ee', amount: 0.35, scale: 1.2, depth: 0.25 },
+    plates:  { size: [0.5, 0.36, 0.62], tilt: [0.3, 0.35, 0.5], amount: 1.8, share: 0.4, reach: 0.8, flash: 0.5 },
+    core:    { color: '#e6e9ee', edge: '#ffffff', amount: 0.3, focus: 0.8, rim: 1.0, self: 0.6 },
+    shimmer: { color: '#2e98ff', amount: 1.4, axis: [0.5, -0.04, 0.86], spread: 0.3, scatter: 0.25, billow: 0.25, self: 0.55, drift: 0.5 },
+    relief:  { lumps: 0.0003, veins: 0.0, hair: 0.0, pits: 0.0 },
+    surface: { rough: [0.14, 0.22], veinRough: 0.2, clearcoat: 1.0, clearcoatRoughness: 0.06, sheen: 0.15, sheenColor: '#eef2ff', sheenRoughness: 0.5, iridescence: 0, env: 0.7 },
+    seed: 88.3,
+  },
+  /** Sand quartz, the Smoky Quartz's sibling: its smoky brown crown turned to sandstone, matte and fine-grained, in faint
+   *  bedded bands of sand, buff and pale ochre, over the same milky quartz base, rusty stain and pale veins. */
+  sandquartz: {
+    base: '#c6a474', mottle: '#a3835a', light: '#e2cda4', vein: '#d6cfc4', pit: '#6e5536',
+    mottleP: { scale: 1.1, amount: 0.75, light: 0.6, grain: 0.4 },
+    veins:   { scale: 1.0, width: 0.01, amount: 0.5, density: 0.3, halo: 0.15 },
+    hair:    { scale: 3.0, width: 0.01, amount: 0.0, density: 0.0, halo: 0.0 },
+    pits:    { scale: 85, amount: 0.35, threshold: 0.55 },
+    warp: 0.4,
+    flow:    { axis: [0.08, 1, 0.04], stretch: 0.35 },   // under 1: features lie flat across the axis, as beds
+    gradient: { color: '#e6e0d5', dir: [0, -1, 0], range: [-0.45, 0.2], amount: 1, wisp: 0.35, rough: 0.42 },
+    patches: { color: '#c4924a', scale: 2.4, coverage: 0.45, edge: 0.14, rough: 0.6, zone: [0, -1, 0], reach: 0.5 },
+    flecks:  { color: '#fff3d6', scale: 140, threshold: 0.7, amount: 0.8, metal: 0 },
+    relief:  { lumps: 0.002, veins: 0.0, hair: 0.0, pits: 0.0004 },
+    surface: { rough: [0.82, 0.95], veinRough: 0.2, clearcoat: 0, clearcoatRoughness: 0.5, sheen: 0.25, sheenColor: '#f3e2bc', sheenRoughness: 0.8, iridescence: 0, env: 0.4 },
+    seed: 31.7,
+  },
   /** Rough-hewn dark granite for plinths and footings. */
   plinth: {
     base: '#4a4642', mottle: '#2c2926', light: '#6a645d', vein: '#1a1715', pit: '#141210',
@@ -288,6 +364,8 @@ float fbm3(vec3 p) { return 0.57 * snoise(p) + 0.29 * snoise(p * 2.03 + 11.1) + 
 
 const PARS = /* glsl */ `
 varying vec3 vStonePos;
+varying vec3 vStoneNrm;       // object-space normal
+varying vec3 vStoneEye;       // object-space direction to the eye (not unit)
 uniform vec3 uStoneBase, uStoneMottle, uStoneLight, uStoneVein, uStonePit;
 uniform vec4 uStoneMottleP;   // scale, amount, light amount, grain
 uniform vec4 uStoneVeinP;     // scale, width, amount, density
@@ -312,6 +390,19 @@ uniform float uStonePatchB;   // breakup: fine noise fraying the patch edges int
 uniform vec4 uStoneFacetP;    // scale, tint amount, edge glint, roughness spread — a crystal mosaic
 uniform vec3 uStoneFleck;     // fleck colour (pyrite, mica...)
 uniform vec4 uStoneFleckP;    // scale, amount, threshold, metalness
+uniform vec2 uStoneGradX;     // the gradient's side: its own roughness (< 0: as the stone), how far it hides the facets and plates
+uniform vec3 uStoneVeil;      // veil colour
+uniform vec3 uStoneVeilP;     // amount, scale, depth below the surface
+uniform mat3 uStonePlateM;    // position → plate lattice (rotation, then 1 / size)
+uniform vec3 uStonePlateS;    // a plate's three sides (x = 0: no plates)
+uniform vec4 uStonePlateP;    // amount, share of plates that are bright, how deep the sheets go (1 ≈ a unit sphere's radius), flash
+uniform vec3 uStoneCore;      // the light in the middle
+uniform vec3 uStoneCoreEdge;  // and what of it comes through the thin rim
+uniform vec4 uStoneCoreP;     // amount, focus, rim, share that shines unlit
+uniform vec3 uStoneShim;      // shimmer colour
+uniform vec4 uStoneShimA;     // axis (unit), amount
+uniform vec4 uStoneShimP;     // spread, how far the plates show in it, billow, share that shines unlit
+uniform float uStoneShimDrift; // 0: it sits on the stone where the axis comes out; 1: it follows the eye's ray alone
 
 float st_vhash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 vec3 st_hash3(vec3 p) {
@@ -351,6 +442,40 @@ vec2 st_facet(vec3 x) {
     if (d < best) { best = d; cell = i + b; }
   }
   return vec2(st_vhash(cell * 1.31 + 4.0), e.x);
+}
+
+// cleavage plates, seen through the stone: a lattice of blocks, every layer and row slid against the next so
+// borders don't line up. Nothing is drawn on the surface: the eye's ray is followed to a few flat sheets
+// that lie across it inside the stone (flat, so the blocks' borders stay straight where a curved surface would
+// bend them into rings), and what it meets on each is added up, nearer sheets counting more.
+// Some plates are bright (milky, catching the light) and some clear (one sees deeper: darker).
+// p = where the ray enters, dir = the way it goes, eye = the way back to the eye (all object space, unit)
+// → −1..1: how much bright (+) or clear (−) plate lies along the ray
+float st_plates(vec3 p, vec3 dir, vec3 eye) {
+  float acc = 0.0, total = 0.0;
+  float front = dot(p, eye), pace = max(-dot(dir, eye), 0.25);
+  for (int k = 0; k < 5; k++) {
+    float fk = float(k) / 4.0;
+    float ahead = front - uStonePlateP.z * (0.75 - 0.85 * fk);   // how far behind the entry point this sheet lies
+    vec3 x = uStonePlateM * (p + dir * (max(ahead, 0.0) / pace)) + uStoneSeed;
+    x += 0.2 * sin(x * 2.1 + vec3(1.3, 4.1, 2.2));   // no two layers the same thickness (each axis by itself, so borders stay flat)
+    float ly = floor(x.y);
+    x.x += st_vhash(vec3(ly, 1.7, 9.2));
+    float lx = floor(x.x);
+    x.z += st_vhash(vec3(lx, ly, 4.4));
+    vec3 cell = vec3(lx, ly, floor(x.z));
+    float h = st_vhash(cell + 0.5);
+    float bright = smoothstep(-0.08, 0.08, h - (1.0 - uStonePlateP.y));   // a plate is bright, clear or neither
+    float clear = smoothstep(-0.08, 0.08, 0.6 * uStonePlateP.y - h);
+    // a plate is brightest face-on to the eye's ray
+    vec3 pn = normalize(st_hash3(cell + 11.0) * 2.0 - 1.0 + vec3(1e-4));
+    bright *= mix(1.0, 3.0 * exp(-(1.0 - abs(dot(dir, pn))) * 6.0), uStonePlateP.w);
+    // the milk between hides the deeper sheets; a sheet the ray never reaches (near the rim) doesn't count
+    float w = exp(-1.6 * fk) * smoothstep(0.0, 0.12, ahead);
+    acc += w * (bright - clear);
+    total += exp(-1.6 * fk);
+  }
+  return clamp(acc / total, -1.0, 1.0);
 }
 
 // one crack/vein layer → (line, halo); P = scale, width, amount, density
@@ -444,9 +569,31 @@ const MAP = /* glsl */ `
   stCol *= 1.0 + uStoneMottleP.w * snoise(stP * 140.0) * stGrainLod;
   vec3 stDir = normalize(stP);
   // gradient: a colour that takes over toward one side of the stone (smoky tops, milky bases)
-  stCol = mix(stCol, uStoneGrad * (0.85 + 0.3 * (stM1 * 0.5 + 0.5)),
-              uStoneGradP.w * smoothstep(uStoneGradR.x, uStoneGradR.y, dot(stDir, uStoneGradP.xyz) + uStoneGradR.z * (stM1 + 0.5 * stM2)));
+  float stGrad = uStoneGradP.w * smoothstep(uStoneGradR.x, uStoneGradR.y, dot(stDir, uStoneGradP.xyz) + uStoneGradR.z * (stM1 + 0.5 * stM2));
+  stCol = mix(stCol, uStoneGrad * (0.85 + 0.3 * (stM1 * 0.5 + 0.5)), stGrad);
   float stRough = mix(uStoneRough.x, uStoneRough.y, smoothstep(-0.6, 0.6, stM2));
+  if (uStoneGradX.x >= 0.0) stRough = mix(stRough, uStoneGradX.x, stGrad);
+
+  // into the stone: where the eye's ray goes once it is inside. What floats below the surface is drawn there.
+  vec3 stN = normalize(vStoneNrm + vec3(0.0, 1e-6, 0.0)), stV = normalize(vStoneEye + vec3(0.0, 0.0, 1e-6));
+  float stNV = clamp(dot(stN, stV), 0.0, 1.0);
+  vec3 stIn = refract(-stV, stN, 0.66);
+  vec3 stEmit = vec3(0.0);      // light the stone gives off
+  vec3 stEmitLit = vec3(0.0);   // light it gives back only as far as it is lit itself
+  // veils: two sheets of cloud below the surface
+  float stVeil = 0.0;
+  if (uStoneVeilP.x > 0.0) {
+    vec3 va = stoneFlow(stP + stIn * uStoneVeilP.z) * uStoneVeilP.y + uStoneSeed + 71.0;
+    vec3 vb = stoneFlow(stP + stIn * uStoneVeilP.z * 2.4) * uStoneVeilP.y * 0.6 + uStoneSeed + 113.0;
+    stVeil = clamp(0.65 * smoothstep(-0.1, 0.7, fbm3(va)) + 0.5 * smoothstep(-0.2, 0.6, fbm3(vb)), 0.0, 1.0) * uStoneVeilP.x;
+    stCol = mix(stCol, uStoneVeil, stVeil);
+  }
+  // plates: cleavage blocks deep in the stone, the bright ones showing through as faint rectangles
+  float stPlates = 0.0;
+  if (uStonePlateS.x > 0.0) {
+    stPlates = st_plates(stP, stIn, stV) * stRel.clean * (1.0 - uStoneGradX.y * stGrad);
+    stCol = mix(stCol, stPlates > 0.0 ? uStoneLight : uStoneMottle, min(abs(stPlates) * uStonePlateP.x, 1.0));
+  }
   // patches of a second material, optionally kept to one cap of the stone, never on a cleared face
   float stPatch = 0.0;
   if (uStonePatchP.x > 0.0) {
@@ -461,11 +608,11 @@ const MAP = /* glsl */ `
   // facets: each crystal face its own tint and finish, a faint glint along the edges
   if (uStoneFacetP.x > 0.0) {
     vec2 fc = st_facet(stoneFlow(stP) * uStoneFacetP.x + uStoneSeed * 0.7);
-    float fa = uStoneFacetP.y * stRel.clean;
+    float fa = uStoneFacetP.y * stRel.clean * (1.0 - uStoneGradX.y * stGrad);
     float ft = clamp(fc.x + 0.25 * stM2, 0.0, 1.0);   // colour drifts inside each face too
     vec3 tint = ft < 0.5 ? mix(uStoneMottle, uStoneBase, ft * 2.0) : mix(uStoneBase, uStoneLight, ft * 2.0 - 1.0);
     stCol = mix(stCol, tint, fa);
-    stCol += uStoneLight * uStoneFacetP.z * (1.0 - smoothstep(0.0, 0.05 + stPx * uStoneFacetP.x, fc.y)) * stRel.clean;
+    stCol += uStoneLight * uStoneFacetP.z * (1.0 - smoothstep(0.0, 0.05 + stPx * uStoneFacetP.x, fc.y)) * stRel.clean * (1.0 - uStoneGradX.y * stGrad);
     stRough = clamp(stRough + uStoneFacetP.w * (fc.x - 0.5) * fa, 0.04, 1.0);
   }
   stCol = mix(stCol, mix(stCol, uStoneVein, 0.35), stRel.halo);   // dirt worked into the stone around cracks
@@ -483,7 +630,34 @@ const MAP = /* glsl */ `
     stRough = mix(stRough, 0.25, fl);
     stMetal = fl * uStoneFleckP.w;
   }
-  vec3 stEmit = vec3(0.0);
+  // core: a light held in the middle, brightest looking straight through, veiled by the clouds before it; the thin rim lets some out
+  if (uStoneCoreP.x > 0.0) {
+    float through = pow(stNV, uStoneCoreP.y) * (1.0 - 0.6 * stVeil);
+    float edge = (1.0 - stNV) * (1.0 - stNV) * uStoneCoreP.z;
+    vec3 glow = (uStoneCore * through + uStoneCoreEdge * stCol * edge) * uStoneCoreP.x;   // what comes through the rim has passed through the stone: it takes its colour
+    stEmit += glow * uStoneCoreP.w;
+    stEmitLit += glow * (1.0 - uStoneCoreP.w);
+  }
+  // shimmer: a broad glow under the surface, seen where the eye looks into the stone along the axis. The stone
+  // under it takes the colour, so it is brightest where the light falls; it stays faint on a cleared face.
+  // (Added as light alone it washes out to white on a pale stone, and through the tone mapping.)
+  if (uStoneShimA.w > 0.0) {
+    // the layers that make it have two sides: it shows from behind as well
+    float along = min(abs(dot(normalize(mix(stN, -stIn, uStoneShimDrift)), uStoneShimA.xyz)), 1.0);
+    float lobe = exp(-(1.0 - along) * 2.0 / max(uStoneShimP.x * uStoneShimP.x, 1e-3));
+    lobe *= mix(1.0, smoothstep(-0.7, 0.7, fbm3((stP + stIn * 0.3) * 1.1 + uStoneSeed + 201.0)), uStoneShimP.z);
+    lobe *= max(1.0 + uStoneShimP.y * 2.0 * stPlates, 0.0);
+    float sh = lobe * uStoneShimA.w * (0.45 + 0.55 * stRel.clean);
+    float cover = 1.0 - exp(-4.5 * sh);   // solid at its heart, fading smoothly into the stone
+    stCol = mix(stCol, uStoneShim, 0.95 * cover);
+    stEmit *= 1.0 - 0.8 * cover;      // and it stands in front of the stone's other lights
+    stEmitLit *= 1.0 - 0.8 * cover;
+    // its own light: squared, for a bright heart and faint fringes, and the heart burns paler. Held to 1: more only
+    // bleaches it. What it gives back of the light on it is less than the stone under it already does.
+    float glow = min(sh, 1.0);
+    stEmit += mix(uStoneShim, vec3(0.1, 0.65, 1.0), 0.4 * min(lobe * lobe, 1.0)) * glow * glow * uStoneShimP.w;
+    stEmitLit += uStoneShim * glow * (1.0 - uStoneShimP.w) * 0.6;
+  }
 #ifdef STONE_INLAY
   inlayShade(stP, stCol, stRough, stEmit);
 #endif
@@ -505,6 +679,15 @@ const MAP = /* glsl */ `
 #endif
 `;
 
+// after the lights: what the stone gives back of the light on it (the lit share of core and shimmer)
+const LIT = /* glsl */ `
+  if (stEmitLit.r + stEmitLit.g + stEmitLit.b > 0.0) {
+    const vec3 stLuma = vec3(0.3, 0.55, 0.15);
+    float stLight = dot(reflectedLight.directDiffuse + reflectedLight.indirectDiffuse, stLuma) / max(dot(diffuseColor.rgb, stLuma), 0.08);
+    totalEmissiveRadiance += stEmitLit * clamp(stLight, 0.0, 4.0);
+  }
+`;
+
 function srgb(hex: string): THREE.Color { return new THREE.Color(hex); }   // three converts sRGB hex to linear on set
 
 function stoneUniforms() {
@@ -518,6 +701,10 @@ function stoneUniforms() {
     uStoneVein2: { value: new THREE.Color() }, uStoneVeinLook: { value: new THREE.Vector3(1, 0, 0) }, uStoneGrad: { value: new THREE.Color() }, uStoneGradP: { value: new THREE.Vector4(0, 1, 0, 0) },
     uStoneGradR: { value: new THREE.Vector3(0, 1, 0) }, uStonePatch: { value: new THREE.Color() }, uStonePatchP: { value: new THREE.Vector4() },
     uStonePatchZ: { value: new THREE.Vector4(0, -1, 0, -1) }, uStonePatchB: { value: 0 }, uStoneFacetP: { value: new THREE.Vector4() }, uStoneFleck: { value: new THREE.Color() }, uStoneFleckP: { value: new THREE.Vector4() },
+    uStoneGradX: { value: new THREE.Vector2(-1, 0) }, uStoneVeil: { value: new THREE.Color() }, uStoneVeilP: { value: new THREE.Vector3() },
+    uStonePlateM: { value: new THREE.Matrix3() }, uStonePlateS: { value: new THREE.Vector3() }, uStonePlateP: { value: new THREE.Vector4() },
+    uStoneCore: { value: new THREE.Color() }, uStoneCoreEdge: { value: new THREE.Color() }, uStoneCoreP: { value: new THREE.Vector4() },
+    uStoneShim: { value: new THREE.Color() }, uStoneShimA: { value: new THREE.Vector4(0, 0, 1, 0) }, uStoneShimP: { value: new THREE.Vector4(0.5, 0, 0, 0) }, uStoneShimDrift: { value: 1 },
     uStoneBump: { value: 1 },
   };
 }
@@ -543,14 +730,17 @@ export function makeStoneMaterial(
   const own = (shader: THREE.WebGLProgramParametersWithUniforms): void => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vStonePos;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvStonePos = position;');
+      .replace('#include <common>', '#include <common>\nvarying vec3 vStonePos;\nvarying vec3 vStoneNrm;\nvarying vec3 vStoneEye;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvStonePos = position;\nvStoneNrm = normal;')
+      // to the eye, back in the object's own space (v * M = transpose(M) * v: right for a turned, evenly scaled object)
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvStoneEye = (-mvPosition.xyz) * mat3(modelViewMatrix);');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\nuniform float uStoneBump;\n${NOISE}\n${inlay ? inlay.glsl : ''}\n${PARS}`)
       .replace('#include <map_fragment>', MAP)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = stRough;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = max(metalness, stMetal);')
-      .replace('#include <normal_fragment_maps>', 'normal = stonePerturb(-vViewPosition, normal, stDH * uStoneBump, faceDirection);');
+      .replace('#include <normal_fragment_maps>', 'normal = stonePerturb(-vViewPosition, normal, stDH * uStoneBump, faceDirection);')
+      .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n${LIT}`);
   };
   m.onBeforeCompile = own;
   m.userData.beforeCompile = own;   // fog.js chains onto this instead of replacing it
@@ -589,6 +779,27 @@ export function setStone(m: THREE.MeshPhysicalMaterial, s: StoneRecipe): THREE.M
   u.uStoneGrad.value.set(srgb(g?.color ?? s.base));
   u.uStoneGradP.value.set(gd.x, gd.y, gd.z, g ? (g.amount ?? 1) : 0);
   u.uStoneGradR.value.set(...(g?.range ?? ([0, 1] as const)), g?.wisp ?? 0);
+  u.uStoneGradX.value.set(g?.rough ?? -1, g?.cover ?? 0);
+  const ve = s.veils;
+  u.uStoneVeil.value.set(srgb(ve?.color ?? s.light));
+  u.uStoneVeilP.value.set(ve ? (ve.amount ?? 0.5) : 0, ve?.scale ?? 1.6, ve?.depth ?? 0.12);
+  const pl = s.plates;
+  if (pl) {
+    // rows = the lattice's axes over a plate's size: position → plate coordinates
+    const e = u.uStonePlateM.value.setFromMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...(pl.tilt ?? ([0, 0, 0] as const))))).transpose().elements;
+    pl.size.forEach((side, row) => { for (let col = 0; col < 3; col++) e[col * 3 + row] = (e[col * 3 + row] as number) / side; });
+  }
+  u.uStonePlateS.value.set(...(pl?.size ?? ([0, 0, 0] as const)));
+  u.uStonePlateP.value.set(pl?.amount ?? 0.5, THREE.MathUtils.clamp(pl?.share ?? 0.4, 0.01, 1), pl?.reach ?? 0.8, pl?.flash ?? 0);
+  const co = s.core;
+  u.uStoneCore.value.set(srgb(co?.color ?? '#000000'));
+  u.uStoneCoreEdge.value.set(srgb(co?.edge ?? co?.color ?? '#000000'));
+  u.uStoneCoreP.value.set(co ? (co.amount ?? 0.3) : 0, Math.max(0.05, co?.focus ?? 2), co?.rim ?? 0, co?.self ?? 0.5);
+  const sh = s.shimmer, sa = new THREE.Vector3(...(sh?.axis ?? ([0, 0, 1] as const))).normalize();
+  u.uStoneShim.value.set(srgb(sh?.color ?? '#000000'));
+  u.uStoneShimA.value.set(sa.x, sa.y, sa.z, sh ? (sh.amount ?? 0.6) : 0);
+  u.uStoneShimP.value.set(sh?.spread ?? 0.5, sh?.scatter ?? 0, sh?.billow ?? 0, sh?.self ?? 0.3);
+  u.uStoneShimDrift.value = sh?.drift ?? 1;
   const pt = s.patches, pd = new THREE.Vector3(...(pt?.zone ?? ([0, -1, 0] as const))).normalize();
   u.uStonePatch.value.set(srgb(pt?.color ?? s.base));
   u.uStonePatchP.value.set(pt?.scale ?? 0, pt?.coverage ?? 0.3, pt?.edge ?? 0.05, pt?.rough ?? 0.9);

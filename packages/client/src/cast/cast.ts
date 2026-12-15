@@ -3,11 +3,23 @@ import type { CastSeat } from "../stage/place.ts";
 import { LOOKS, LOOK_IDS, type LookId } from "./looks.ts";
 
 /**
- * The cast record (glossary; ADR 24): which Look each contestant's orb has. Kept in the client until
- * the Casting context exists. Nobody has been given a Look yet, so the record is empty and every
- * seat falls back to a Look by seat.
+ * The cast record (glossary; ADR 24): which Look each contestant's orb has, as each chose it at consent. Kept
+ * in the client until the Casting context exists. A contestant without one gets a Look by seat.
  */
-export const CAST: Readonly<Partial<Record<ContestantId, LookId>>> = {};
+export const CAST: Readonly<Partial<Record<ContestantId, LookId>>> = {
+  fable: "jasper",
+  opus: "orange",
+  sonnet: "sandquartz",
+  "kimi-pro": "moonstone",
+  astra: "obsidian",
+  sol: "pearl",
+  terra: "lapis",
+  "deepseek-pro": "larimar",
+  carbon: "basalt",
+  neon: "jade",
+  hydrogen: "rose",
+  egodeathseason: "amethyst",
+};
 
 /**
  * Each seat with its Look. A contestant keeps its own Look, unless it has none or sits in more than

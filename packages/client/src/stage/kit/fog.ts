@@ -96,8 +96,8 @@ const F_MAIN = /* glsl */ `
   gl_FragColor.rgb = mix(gl_FragColor.rgb, fogTint(fogRd), fogAmount(cameraPosition, fogRd, fogDist));
 #endif`;
 
-/** Tiling value-noise volume: random voxels, box-blurred so trilinear reads smooth. */
-function noiseVolume(size = 32, seed = 3) {
+/** Tiling 3D value-noise volume: random voxels, box-blurred along each axis so trilinear reads smooth. */
+export function noiseVolume(size = 32, seed = 3): THREE.Data3DTexture {
   const r = rng(seed);
   let a = Float32Array.from({ length: size ** 3 }, () => r());
   const idx = (x: number, y: number, z: number): number => ((z + size) % size) * size * size + ((y + size) % size) * size + ((x + size) % size);
@@ -142,6 +142,9 @@ type Patch = (shader: Shader, renderer: THREE.WebGLRenderer) => void;
 
 export type HeightFog = ReturnType<typeof makeHeightFog>;
 
+/** Fogs made so far: each patches its materials under its own number. */
+let fogs = 0;
+
 export function makeHeightFog({
   moonDir = new THREE.Vector3(-0.3, 0.4, -0.86),
   base = 0x1d1a22,
@@ -156,6 +159,8 @@ export function makeHeightFog({
   bankRange = 70,
   wind = new THREE.Vector3(0.004, 0.0006, 0.0022),
 }: HeightFogOptions = {}) {
+  /** Which fog patched a material (userData.fog). */
+  const id = ++fogs;
   const uniforms = {
     uFogNoise:     { value: noiseVolume() },
     uFogTime:      { value: 0 },
@@ -184,16 +189,35 @@ export function makeHeightFog({
       .replace('#include <fog_fragment>', F_MAIN);
   };
 
-  /** Patch every fogged built-in material under `root`. Materials with their own shader
-   *  edits (userData.beforeCompile, e.g. stone.js) keep them; the fog runs after. */
+  /**
+   * Patches every fogged built-in material under `root`. Materials with their own shader edits
+   * (userData.beforeCompile, as stone.ts makes) keep them; the fog runs after. A material another fog has
+   * already patched (one shared between places) is cloned for this one, so each place keeps its own fog.
+   */
   function apply(root: THREE.Object3D): void {
-    root.traverse((o) => {
-      const material = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
-      for (const m of material ? [material].flat() : []) {
-        if (!(m as THREE.MeshStandardMaterial).fog || (m as THREE.ShaderMaterial).isShaderMaterial) continue;
-        const own = m.userData.beforeCompile as Patch | undefined;
-        m.onBeforeCompile = own ? (shader, renderer) => { own(shader, renderer); patch(shader); } : patch;
+    const clones = new Map<THREE.Material, THREE.Material>();
+    const own = (m: THREE.Material): THREE.Material => {
+      if (!(m as THREE.MeshStandardMaterial).fog || (m as THREE.ShaderMaterial).isShaderMaterial) return m;
+      const by = m.userData.fog as number | undefined;
+      if (by !== undefined && by !== id) {
+        let copy = clones.get(m);
+        if (!copy) {
+          copy = m.clone();
+          copy.userData.beforeCompile = m.userData.beforeCompile; // (a clone copies userData as JSON: functions are lost)
+          clones.set(m, copy);
+        }
+        m = copy;
       }
+      if (m.userData.fog === id) return m;
+      const edits = m.userData.beforeCompile as Patch | undefined;
+      m.onBeforeCompile = edits ? (shader, renderer) => { edits(shader, renderer); patch(shader); } : patch;
+      m.userData.fog = id;
+      return m;
+    };
+    root.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.material) return;
+      mesh.material = Array.isArray(mesh.material) ? mesh.material.map(own) : own(mesh.material);
     });
   }
 

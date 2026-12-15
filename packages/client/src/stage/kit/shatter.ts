@@ -1,17 +1,15 @@
 import * as THREE from "three";
-import type { Orb } from "../../../../stage/kit/orb.ts";
-import { range, rng } from "../../../../stage/kit/rng.ts";
-import { softFalloff } from "../../../../stage/kit/textures.ts";
+import type { Orb } from "./orb.ts";
+import { range, rng } from "./rng.ts";
+import { softFalloff } from "./textures.ts";
 
-/* ------------------------------------------------------------------ *
- * Effects for a seat's elimination: the orb bursting into shards of its
- * own stone, and the dust and light thrown up where the cross lands.
- * Every effect is driven by update(dt) and says when it is done; none
- * of them leaves anything in the scene.
- * ------------------------------------------------------------------ */
+/**
+ * An orb bursting into shards of its own stone, and the dust and light thrown up where something heavy lands.
+ * Each is driven by update(dt), says when it is done, and leaves nothing in the scene.
+ */
 
 /** Something played out over time. update() → true once it is over. */
-export interface Effect {
+export interface Transient {
   update(dt: number): boolean;
   dispose(): void;
 }
@@ -132,7 +130,7 @@ const G = 9.8;
  * The orb bursts: its shards fly out of it and shrink away, a flash in its eye colour, sparks.
  * `orb`: from makeOrb (its body is hidden here). `parent`: an untransformed group to fly in.
  */
-export function shatter(orb: Orb, parent: THREE.Object3D, { seed = 1, color = 0xffffff, count = 34 }: { seed?: number; color?: THREE.ColorRepresentation; count?: number } = {}): Effect {
+export function shatter(orb: Orb, parent: THREE.Object3D, { seed = 1, color = 0xffffff, count = 34 }: { seed?: number; color?: THREE.ColorRepresentation; count?: number } = {}): Transient {
   const r = rng(seed * 31 + 7);
   const body = orb.body;
   body.updateWorldMatrix(true, false);
@@ -218,7 +216,7 @@ export function shatter(orb: Orb, parent: THREE.Object3D, { seed = 1, color = 0x
 }
 
 /** Where the cross lands: dust thrown out low along the dais, and a breath of its light. */
-export function impact(at: THREE.Vector3, parent: THREE.Object3D, { seed = 1, dust = 0x6b625a, glow = 0xffc888, reach = 1 }: { seed?: number; dust?: THREE.ColorRepresentation; glow?: THREE.ColorRepresentation; reach?: number } = {}): Effect {
+export function impact(at: THREE.Vector3, parent: THREE.Object3D, { seed = 1, dust = 0x6b625a, glow = 0xffc888, reach = 1 }: { seed?: number; dust?: THREE.ColorRepresentation; glow?: THREE.ColorRepresentation; reach?: number } = {}): Transient {
   const r = rng(seed * 17 + 3);
   const group = new THREE.Group();
   group.name = "impact";

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { M, FOLIAGE_VARIANTS } from "./nature-materials.ts";
+import { natureMaterials } from "./nature-materials.ts";
 import { range, pick, type Random } from "./rng.ts";
 
 /** One piece of a tree: a shared geometry and where it goes. */
@@ -204,7 +204,6 @@ function scrub(r: Random): TreeParts {
 }
 
 const SPECIES: Readonly<Record<TreeKind, (r: Random) => TreeParts>> = { spruce, fir, pine, bare, young: youngSpruce, sapling, scrub, deadwood: (r) => bare(r, 0.45) };
-export const TREE_KINDS = Object.keys(SPECIES) as TreeKind[];
 
 export function makeTree(r: Random, kind: TreeKind = 'spruce'): THREE.Group {
   const build = SPECIES[kind];
@@ -212,11 +211,11 @@ export function makeTree(r: Random, kind: TreeKind = 'spruce'): THREE.Group {
   const g = new THREE.Group();
   g.name = `tree-${kind}`;
   if (foliage.length) {
-    const mat = pick(r, FOLIAGE_VARIANTS);
+    const mat = pick(r, natureMaterials().foliageVariants);
     const m = new THREE.Mesh(merge(foliage), mat); m.name = 'foliage'; g.add(m);
   }
   if (wood.length) {
-    const m = new THREE.Mesh(merge(wood), M.trunk); m.name = 'wood'; g.add(m);
+    const m = new THREE.Mesh(merge(wood), natureMaterials().trunk); m.name = 'wood'; g.add(m);
   }
   g.rotation.y = r() * Math.PI * 2;
   return g;

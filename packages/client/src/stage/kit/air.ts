@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { Pass, FullScreenQuad } from "three/addons/postprocessing/Pass.js";
+import type { DepthSource } from "./hex-fog/pass.ts";
 
 /* ------------------------------------------------------------------ *
  * The air inside a place, and the finish over the whole picture.
@@ -153,15 +154,17 @@ export interface AirOptions {
 export class AirPass extends Pass {
   readonly glows: AirGlow[];
   private readonly camera: THREE.PerspectiveCamera;
+  private readonly depth: DepthSource;
   private readonly air: THREE.WebGLRenderTarget;
   private readonly march: FullScreenQuad;
   private readonly composite: FullScreenQuad;
   private readonly uniforms;
   private readonly compositeUniforms;
 
-  constructor(camera: THREE.PerspectiveCamera, { outline = null, lightDir = new THREE.Vector3(0, -1, 1), wallZ = [0, 0], noise = null, frame = null, glows = 3, beamColor = 0x9fb4e6, beam = 0.06, g = 0.3, floor = 0.15 }: AirOptions = {}) {
+  constructor(camera: THREE.PerspectiveCamera, depth: DepthSource, { outline = null, lightDir = new THREE.Vector3(0, -1, 1), wallZ = [0, 0], noise = null, frame = null, glows = 3, beamColor = 0x9fb4e6, beam = 0.06, g = 0.3, floor = 0.15 }: AirOptions = {}) {
     super();
     this.camera = camera;
+    this.depth = depth;
     this.air = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
     const count = Math.max(1, glows);
     this.glows = Array.from({ length: count }, () => ({ pos: new THREE.Vector3(0, -100, 0), color: new THREE.Color(0), radius: 1 }));
@@ -192,7 +195,7 @@ export class AirPass extends Pass {
     const u = this.uniforms;
     u.uTime.value += deltaTime ?? 0.016;
     this.glows.forEach((glow, i) => { u.uGlowRadius.value[i] = glow.radius; });
-    u.tDepth.value = readBuffer.depthTexture;
+    u.tDepth.value = this.depth.texture;
     u.uProjInv.value.copy(this.camera.projectionMatrixInverse);
     u.uCamWorld.value.copy(this.camera.matrixWorld);
     u.uCamPos.value.setFromMatrixPosition(this.camera.matrixWorld);
@@ -260,7 +263,7 @@ void main() {
   vec2 q = vec2(vUv.x - 0.5, vUv.y);
   float n = fbm(vec2(q.x * 4.0 + uSeed, q.y * 3.2 - t * 2.4));
   q.x += (n - 0.5) * 0.35 * q.y;
-  float width = 0.4 * pow(1.0 - q.y, 0.9) * smoothstep(0.0, 0.18, q.y) + 0.015;
+  float width = 0.4 * pow(max(1.0 - q.y, 0.0), 0.9) * smoothstep(0.0, 0.18, q.y) + 0.015;
   float body = 1.0 - smoothstep(width * 0.35, width, abs(q.x));
   float f = body * (1.0 - smoothstep(0.15, 1.0, q.y + (n - 0.5) * 0.8));
   f = clamp(f * 1.6 - 0.25, 0.0, 1.0);

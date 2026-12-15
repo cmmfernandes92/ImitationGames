@@ -28,7 +28,7 @@ const ALL = {
   obsidian: {
     title: 'The Obsidian', mood: 'Glassy / Cold / Watching',
     stone: STONES.obsidian,
-    eyes: eyes({ color: '#aef0c6', core: '#f4fff6', intensity: 3.4, bleed: 0.1, glow: 0, clear: 0.2, light: { color: '#bdf2cf', intensity: 0.015 } }),
+    eyes: eyes({ color: '#aef0c6', core: '#f4fff6', intensity: 3.4, bleed: 0.1, glow: 0, clear: 0.2, calm: 0.7, light: { color: '#bdf2cf', intensity: 0.015 } }),
   },
   jade: {
     title: 'The Jade', mood: 'Waxy / Ancient / Patient',
@@ -38,7 +38,8 @@ const ALL = {
   basalt: {
     title: 'The Basalt', mood: 'Rough / Volcanic / Hungry',
     stone: STONES.basalt,
-    eyes: eyes({ color: '#ff3a12', core: '#ffc890', intensity: 5, width: 0.026, bleed: 0.2, glow: 0.01, light: { color: '#ff4a1a', intensity: 0.08 } }),
+    // Lavender: Gemini Carbon asked for blue-violet eyes in its consent session (29 Nov 2026).
+    eyes: eyes({ color: '#9390ff', core: '#ecebff', intensity: 3, width: 0.026, bleed: 0.4, glow: 0.01, light: { color: '#a09eff', intensity: 0.08 } }),
   },
   rose: {
     title: 'The Rose', mood: 'Milky / Gentle / Uncanny',
@@ -69,6 +70,21 @@ const ALL = {
     title: 'The Larimar', mood: 'Tidal / Bright / Kind', key: 'M',
     stone: STONES.larimar,
     eyes: eyes({ color: '#ff9a7a', core: '#fff0ea', intensity: 3.4, bleed: 0.2, glow: 0, calm: 0.85, light: { color: '#ffa888', intensity: 0.03 } }),
+  },
+  orange: {
+    title: 'The Orange Quartz', mood: 'Lantern-warm / Deep / Half-seen', key: 'Q',
+    stone: STONES.orange,
+    eyes: eyes({ color: '#ffc070', core: '#fff6e2', intensity: 3.8, bleed: 0.25, glow: 0, calm: 0.6, light: { color: '#ffc880', intensity: 0.04 } }),
+  },
+  moonstone: {
+    title: 'The Moonstone', mood: 'Lunar / Still / Shimmering', key: 'N',
+    stone: STONES.moonstone,
+    eyes: eyes({ color: '#bcd6ff', core: '#ffffff', intensity: 3.6, bleed: 0.2, glow: 0, clear: 0.1, calm: 0.45, light: { color: '#cfe0ff', intensity: 0.03 } }),
+  },
+  sandquartz: {
+    title: 'The Sand Quartz', mood: 'Grainy / Sun-warmed / Steady', key: 'D',
+    stone: STONES.sandquartz,
+    eyes: eyes({ color: '#f2a85a', core: '#fff1dc', intensity: 3.0, bleed: 0.2, glow: 0, calm: 0.55, light: { color: '#f7b46c', intensity: 0.03 } }),
   },
 } satisfies Record<string, Look>;
 
