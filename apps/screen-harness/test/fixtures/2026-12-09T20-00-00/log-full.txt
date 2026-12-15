@@ -1,0 +1,11 @@
+The run begins, Mon Dec 07 2026.
+Turn 38. You noted: Found the key to Room #1. Then you clicked at (500, 400).
+[The Dark] old message from the previous run that must be skipped
+Turn 39. You noted: Unlocked the door. Then you waited.
+(The game couldn't be saved here. Its last save is from turn 25, so next time you may find yourself back there.)
+The run continues, Wed Dec 09 2026.
+Turn 40. You noted: Back in Room #1 beside the bathroom door. Ready to step out. You said aloud: "Alright, back to Martinaise." Play paused before your move, so it wasn't made.
+[The Dark] try pressing tab
+Turn 41. You noted: Holding tab to highlight everything on the balcony. Then you pressed tab.
+(folded here: Your summary of this run up to turn 41, which replaces the earlier log: Day 1 in Martinaise. Woke up in Room #1 at Whirling-in-Rags with Kim waiting downstairs.)
+(The game couldn't be saved here. Its last save is from turn 40, so next time you may find yourself back there.)

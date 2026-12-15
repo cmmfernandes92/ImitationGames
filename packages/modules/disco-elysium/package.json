@@ -1,0 +1,11 @@
+{
+  "name": "@ig/disco-elysium",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@ig/core": "*"
+  }
+}

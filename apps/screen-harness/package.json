@@ -1,0 +1,18 @@
+{
+  "name": "@ig/screen-harness",
+  "private": true,
+  "type": "module",
+  "description": "Plays an outside game for one seat from screenshots (ADR 30).",
+  "scripts": {
+    "build:helper": "mkdir -p bin && swiftc -O helper/macctl.swift -o bin/macctl && swiftc -O helper/listen.swift -o bin/listen",
+    "play": "node src/play.ts",
+    "import-run": "node src/import-run.ts",
+    "build:orb": "vite build orb",
+    "dev:orb": "vite orb"
+  },
+  "dependencies": {
+    "@ig/adapters": "*",
+    "@ig/core": "*",
+    "@ig/disco-elysium": "*"
+  }
+}
