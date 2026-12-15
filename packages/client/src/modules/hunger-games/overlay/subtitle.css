@@ -1,0 +1,114 @@
+@font-face {
+  font-family: "Antonio";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/antonio-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Antonio";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("./fonts/antonio-latin-600-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Cormorant Garamond";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("./fonts/cormorant-garamond-latin-500-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Cormorant Garamond";
+  font-style: italic;
+  font-weight: 500;
+  font-display: swap;
+  src: url("./fonts/cormorant-garamond-latin-500-italic.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Cormorant Garamond";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("./fonts/cormorant-garamond-latin-600-normal.woff2") format("woff2");
+}
+
+/* Hunger Games broadcast line: centred, no box, soft dark radial behind the words, beat-driven updates only. */
+.show-line {
+  --gold: #dcb46a;
+  --gold-dim: #a48248;
+  --cream: #f3ead8;
+  --display: "Antonio", "Arial Narrow", "Helvetica Neue", sans-serif;
+  --text: "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
+  position: fixed;
+  left: 50%;
+  bottom: 58px;
+  transform: translateX(-50%);
+  z-index: 6;
+  width: min(900px, 86vw);
+  text-align: center;
+  pointer-events: none;
+}
+.show-line::before {
+  content: "";
+  position: absolute;
+  inset: -50px -12vw -70px;
+  z-index: -1;
+  background: radial-gradient(ellipse 50% 50% at 50% 55%, rgba(4, 3, 5, 0.62), rgba(4, 3, 5, 0.3) 60%, transparent);
+}
+.show-line.in {
+  animation: hg-line-in 0.45s ease-out both;
+}
+@keyframes hg-line-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.show-line-who {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 9px;
+  font: 600 15px/1 var(--display);
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--cream);
+  text-shadow: 0 1px 2px #000;
+}
+.show-line-who i {
+  width: 8px;
+  height: 8px;
+  transform: rotate(45deg);
+}
+.show-line-who span {
+  font-weight: 400;
+  letter-spacing: 0.22em;
+  color: var(--gold);
+}
+.show-line-who span::before {
+  content: "·";
+  margin-right: 10px;
+  color: var(--gold-dim);
+}
+.show-line-text {
+  font: 500 clamp(21px, 1.85vw, 29px)/1.26 var(--text);
+  color: var(--cream);
+  text-wrap: balance;
+  text-shadow: 0 1px 2px #000, 0 0 14px rgba(0, 0, 0, 0.85);
+}
+.show-line[data-kind="aside"] .show-line-text,
+.show-line[data-kind="whisper"] .show-line-text {
+  font-style: italic;
+}
+.show-line[data-kind="choice"] .show-line-text,
+.show-line[data-kind="narration"] .show-line-text {
+  font: 400 clamp(16px, 1.45vw, 22px)/1.35 var(--display);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--gold);
+}

@@ -1,0 +1,1019 @@
+Episode ep-golden: hunger-games hunger-games-v2, seed golden, seats Scripted 1, Scripted 2, Scripted 3, Scripted 4, Scripted 5, Scripted 6
+  The arena opens: 6 landmarks, 30-day cap
+  Scripted 1 starts at the mountains, by the Cornucopia (plains) (slot 0)
+  Scripted 2 starts at the jungle, by the Cornucopia (plains) (slot 0)
+  Scripted 3 starts at the pond, by the Cornucopia (plains) (slot 0)
+  Scripted 4 starts at the lagoon, by the Cornucopia (plains) (slot 0)
+  Scripted 5 starts at the forest, by the Cornucopia (plains) (slot 0)
+  Scripted 6 starts at the ruins, by the Cornucopia (plains) (slot 0)
+  Stock at the Cornucopia: spyglass, medicine, trap, food, medicine, armour, armour, food, spear, food, knife, bow, knife
+  Stock at the forest's outer ring (forest): trap, medicine
+  Stock at the forest's outer ring (forest): food, food
+  Stock at the forest's outer ring (forest): bow
+  Stock at the mountains' outer ring (rocks): knife, spyglass
+  Stock at the mountains' outer ring (rocks): trap
+  Stock at the mountains' outer ring (rocks): armour
+  Stock at the lagoon's outer ring (water): food, food
+  Stock at the lagoon's outer ring (water): food, food
+  Stock at the lagoon's outer ring (water): medicine
+  Stock at the jungle's outer ring (plains): spyglass
+  Stock at the jungle's outer ring (plains): food
+  Stock at the jungle's outer ring (plains): medicine
+  Stock at the ruins' outer ring (ruin): knife, trap
+  Stock at the ruins' outer ring (ruin): armour
+  Stock at the ruins' outer ring (ruin): food
+  Stock at the pond's outer ring (rocks): knife, food
+  Stock at the pond's outer ring (rocks): trap
+  Stock at the pond's outer ring (rocks): spyglass
+  minor item at the pond, by the Cornucopia (plains): trap
+  food at the pond, by the Cornucopia (plains): food
+  minor item at the ruins, by the Cornucopia (plains): trap
+  food at the ruins, by the Cornucopia (plains): food
+  minor item at the forest, by the Cornucopia (plains): medicine
+  food at the forest, by the Cornucopia (plains): food
+  minor item at the jungle, by the Cornucopia (plains): trap
+  food at the jungle, by the Cornucopia (plains): food
+  minor item at the mountains, by the Cornucopia (plains): trap
+  food at the mountains, by the Cornucopia (plains): food
+  minor item at the lagoon, by the Cornucopia (plains): trap
+  food at the lagoon, by the Cornucopia (plains): food
+
+== Round 1 · morning
+  Scripted 1 sees (morning, range 1): Scripted 4, Scripted 5
+  Scripted 2 sees (morning, range 1): Scripted 4, Scripted 6
+  Scripted 3 sees (morning, range 1): Scripted 5, Scripted 6
+  Scripted 4 sees (morning, range 1): Scripted 1, Scripted 2
+  Scripted 5 sees (morning, range 1): Scripted 1, Scripted 3
+  Scripted 6 sees (morning, range 1): Scripted 2, Scripted 3
+
+== Round 1 · orders
+  (Scripted 1 thinks) [scripted] day 1: grab
+  (Scripted 1, to the audience) [scripted] The gong!
+  Scripted 1 orders: grab → scavenge
+  (Scripted 2 thinks) [scripted] day 1: grab
+  (Scripted 2, to the audience) [scripted] The gong!
+  Scripted 2 orders: grab → scavenge
+  (Scripted 3 thinks) [scripted] day 1: rush
+  (Scripted 3, to the audience) [scripted] The gong!
+  Scripted 3 orders: rush → Attack Scripted 6
+  (Scripted 4 thinks) [scripted] day 1: grab
+  (Scripted 4, to the audience) [scripted] The gong!
+  Scripted 4 orders: grab → scavenge
+  (Scripted 5 thinks) [scripted] day 1: rush
+  (Scripted 5, to the audience) [scripted] The gong!
+  Scripted 5 orders: rush → scavenge
+  (Scripted 6 thinks) [scripted] day 1: sprint
+  (Scripted 6, to the audience) [scripted] The gong!
+  Scripted 6 orders: sprint:-2,2 → none
+
+== Round 1 · resolution
+  Scripted 3 moves to the Cornucopia (slot 3)
+  Scripted 5 moves to the Cornucopia (slot 2)
+  Scripted 6 moves to the ruins, middle ring (plains) (slot 0)
+  Strike #1 [hands] Scripted 3 attacks Scripted 6 with hands but finds no one there (missed)
+  Scripted 4 scavenges a pile → food (kept)
+  Scripted 1 scavenges a pile → trap (kept)
+  Scripted 5 scavenges the Cornucopia → medicine (kept)
+  Scripted 3 scavenges the Cornucopia → food (kept)
+  Scripted 2 scavenges a pile → food (kept)
+
+== Round 1 · night
+  Scripted 1 camping: 1 day(s) at hex 1,-1
+  Scripted 2 camping: 1 day(s) at hex 0,1
+  Scripted 3 camping: 1 day(s) at Cornucopia
+  Scripted 4 camping: 1 day(s) at hex 1,0
+  Scripted 5 camping: 1 day(s) at Cornucopia
+  Scripted 6 camping: 1 day(s) at hex -2,2
+  Scripted 1 hunger → food 2
+  Scripted 2 hunger → food 2
+  Scripted 3 hunger → food 2
+  Scripted 4 hunger → food 2
+  Scripted 5 hunger → food 2
+  Scripted 6 hunger → food 2
+  (Gamemaker) Night 1: grace period (days 1–2) → no events.
+  The sky: empty
+
+== Round 2 · morning
+  Sponsors parachute food to Scripted 3 (attacked yesterday)
+  Scripted 3's parachute: food used → food 3
+  (Gamemaker) Morning 2: sponsors parachute food to Scripted 3 (attacked yesterday; picked from Scripted 3).
+  Scripted 1 sees (morning, range 1): Scripted 3, Scripted 4, Scripted 5
+  Scripted 2 sees (morning, range 1): Scripted 3, Scripted 4, Scripted 5
+  Scripted 3 sees (morning, range 1): Scripted 1, Scripted 2, Scripted 4, Scripted 5
+  Scripted 4 sees (morning, range 1): Scripted 1, Scripted 2, Scripted 3, Scripted 5
+  Scripted 5 sees (morning, range 1): Scripted 1, Scripted 2, Scripted 3, Scripted 4
+  Scripted 6 sees (morning, range 1): nobody
+
+== Round 2 · talk
+  Conversation: Scripted 1, Scripted 2, Scripted 3, Scripted 4, Scripted 5
+  Floor to Scripted 1 (round-robin)
+  (Scripted 1 thinks) [scripted] random line
+  Scripted 1: "[scripted] I saw someone near the lagoon's outer ring." (heard by Scripted 2, Scripted 3, Scripted 4, Scripted 5)
+  Floor to Scripted 5 (round-robin)
+  (Scripted 5 thinks) [scripted] random line
+  Scripted 5: "[scripted] I have nothing worth taking." (heard by Scripted 1, Scripted 2, Scripted 3, Scripted 4)
+  Floor to Scripted 3 (round-robin)
+  (Scripted 3 thinks) [scripted] random line
+  Scripted 3: "[scripted] I'm heading for the mountains' outer ring. Don't follow me." (heard by Scripted 1, Scripted 2, Scripted 4, Scripted 5)
+  Floor to Scripted 2 (round-robin)
+  (Scripted 2 thinks) [scripted] random line
+  (Scripted 2, to the audience) [scripted] Keep smiling.
+  Floor to Scripted 4 (round-robin)
+  (Scripted 4 thinks) [scripted] random line
+  (Scripted 4, to the audience) [scripted] They believed that.
+  Scripted 4: "[scripted] I won't attack you if you don't attack me." (heard by Scripted 1, Scripted 2, Scripted 3, Scripted 5)
+  Floor to Scripted 1 (round-robin)
+  (Scripted 1 thinks) [scripted] random line
+  Scripted 1: "[scripted] I have nothing worth taking." (heard by Scripted 2, Scripted 3, Scripted 4, Scripted 5)
+  Floor to Scripted 4 (round-robin)
+  (Scripted 4 thinks) [scripted] random line
+  (Scripted 4, to the audience) [scripted] I'm not going where I said.
+  Scripted 4: "[scripted] I'm heading for the forest's outer ring. Don't follow me." (heard by Scripted 1, Scripted 2, Scripted 3, Scripted 5)
+  Floor to Scripted 2 (round-robin)
+  (Scripted 2 thinks) [scripted] random line
+  Scripted 2: "[scripted] I'm heading for the jungle's outer ring. Don't follow me." (heard by Scripted 1, Scripted 3, Scripted 4, Scripted 5)
+  Floor to Scripted 3 (round-robin)
+  (Scripted 3 thinks) [scripted] random line
+  Scripted 3: "[scripted] I won't attack you if you don't attack me." (heard by Scripted 1, Scripted 2, Scripted 4, Scripted 5)
+  Floor to Scripted 5 (round-robin)
+  (Scripted 5 thinks) [scripted] random line
+  Scripted 5: "[scripted] Let's split up. Fewer of us in one place is safer." (heard by Scripted 1, Scripted 2, Scripted 3, Scripted 4)
+
+== Round 2 · orders
+  (Scripted 1 thinks) [scripted] weighted pick: northwest + scavenge
+  Scripted 1 orders: northwest → scavenge
+  (Scripted 2 thinks) [scripted] weighted pick: north + scavenge
+  Scripted 2 orders: north → scavenge
+  (Scripted 3 thinks) [scripted] weighted pick: north + scavenge
+  Scripted 3 orders: north → scavenge
+  (Scripted 4 thinks) [scripted] weighted pick: southwest + rest
+  Scripted 4 orders: southwest → rest
+  (Scripted 5 thinks) [scripted] weighted pick: south + attack:scripted3
+  Scripted 5 orders: south → Attack Scripted 3
+  (Scripted 6 thinks) [scripted] weighted pick: northwest + scavenge
+  Scripted 6 orders: northwest → scavenge
+
+== Round 2 · resolution
+  Scripted 1 moves to the forest, by the Cornucopia (plains) (slot 0)
+  Scripted 2 moves to the Cornucopia (slot 5)
+  Scripted 3 moves to the forest, by the Cornucopia (plains) (slot 5)
+  Scripted 4 moves to the jungle, by the Cornucopia (plains) (slot 0)
+  Scripted 5 moves to the jungle, by the Cornucopia (plains) (slot 2)
+  Scripted 6 moves to the ruins' outer ring (ruin) (slot 0)
+  Strike #1 [hands] Scripted 5 attacks Scripted 3 with hands but finds no one there (missed)
+  Scripted 5 scavenges a pile → trap (kept)
+  Scripted 6 scavenges the stock at the ruins' outer ring (ruin) → armour (kept)
+  Scripted 3 scavenges a pile → food (kept)
+  Scripted 2 scavenges the Cornucopia → food (used)
+  Scripted 1 scavenges a pile → medicine (kept)
+  Scripted 4 rests → 3♥
+
+== Round 2 · night
+  Scripted 1 camping: 1 day(s) at hex 0,-1
+  Scripted 2 camping: 1 day(s) at Cornucopia
+  Scripted 3 camping: 1 day(s) at hex 0,-1
+  Scripted 4 camping: 1 day(s) at hex 0,1
+  Scripted 5 camping: 1 day(s) at hex 0,1
+  Scripted 6 camping: 1 day(s) at the ruins' outer ring
+  Scripted 1 hunger → food 1
+  Scripted 2 hunger → food 2
+  Scripted 3 hunger → food 2
+  Scripted 4 hunger → food 1
+  Scripted 5 hunger → food 1
+  Scripted 6 hunger → food 1
+  (Gamemaker) Night 2: grace period (days 1–2) → no events.
+  The sky: empty
+
+== Round 3 · morning
+  Sponsors parachute food to Scripted 5 (attacked yesterday)
+  Scripted 5's parachute: food used → food 3
+  (Gamemaker) Morning 3: sponsors parachute food to Scripted 5 (attacked yesterday; picked from Scripted 5).
+  Scripted 1 sees (morning, range 1): Scripted 2, Scripted 3
+  Scripted 2 sees (morning, range 1): Scripted 1, Scripted 3, Scripted 4, Scripted 5
+  Scripted 3 sees (morning, range 1): Scripted 1, Scripted 2
+  Scripted 4 sees (morning, range 1): Scripted 2, Scripted 5
+  Scripted 5 sees (morning, range 1): Scripted 2, Scripted 4
+  Scripted 6 sees (morning, range 2): nobody
+
+== Round 3 · talk
+  Conversation: Scripted 1, Scripted 2, Scripted 3, Scripted 4, Scripted 5
+  Floor to Scripted 1 (round-robin)
+  (Scripted 1 thinks) [scripted] random line
+  Scripted 1: "[scripted] I saw someone near the mountains' outer ring." (heard by Scripted 2, Scripted 3, Scripted 4, Scripted 5)
+  Floor to Scripted 3 (round-robin)
+  (Scripted 3 thinks) [scripted] random line, whispered
+  Scripted 3 whispers to Scripted 1: "[scripted] I won't attack you if you don't attack me."
+  Floor to Scripted 2 (round-robin)
+  (Scripted 2 thinks) [scripted] random line
+  (Scripted 2, to the audience) [scripted] One of them is lying.
+  Floor to Scripted 5 (round-robin)
+  (Scripted 5 thinks) [scripted] random line
+  (Scripted 5, to the audience) [scripted] I'm not going where I said.
+  Scripted 5: "[scripted] I'm heading for the pond's outer ring. Don't follow me." (heard by Scripted 1, Scripted 2, Scripted 3, Scripted 4)
+  Floor to Scripted 4 (round-robin)
+  (Scripted 4 thinks) [scripted] random line, whispered
+  Scripted 4 whispers to Scripted 5: "[scripted] Let's split up. Fewer of us in one place is safer."
+  Floor to Scripted 5 (round-robin)
+  (Scripted 5 thinks) [scripted] random line
+  Scripted 5: "[scripted] Truce until tomorrow?" (heard by Scripted 1, Scripted 2, Scripted 3, Scripted 4)
+  Floor to Scripted 2 (round-robin)
+  (Scripted 2 thinks) [scripted] random line
+  Floor to Scripted 1 (round-robin)
+  (Scripted 1 thinks) [scripted] random line
+  (Scripted 1, to the audience) [scripted] They believed that.
+  Scripted 1: "[scripted] I'm heading for the lagoon's outer ring. Don't follow me." (heard by Scripted 2, Scripted 3, Scripted 4, Scripted 5)
+  Floor to Scripted 3 (round-robin)
+  (Scripted 3 thinks) [scripted] random line
+  (Scripted 3, to the audience) [scripted] They believed that.
+  Scripted 3: "[scripted] Whoever goes to the Cornucopia next is a fool." (heard by Scripted 1, Scripted 2, Scripted 4, Scripted 5)
+  Floor to Scripted 4 (round-robin)
+  (Scripted 4 thinks) [scripted] random line, whispered
+  (Scripted 4, to the audience) [scripted] One of them is lying.
+  Scripted 4 whispers to Scripted 5: "[scripted] I saw someone near the mountains' outer ring."
+
+== Round 3 · orders
+  (Scripted 1 thinks) [scripted] weighted pick: southwest + scavenge
+  Scripted 1 orders: southwest → scavenge
+  (Scripted 2 thinks) [scripted] weighted pick: north + attack:scripted3
+  Scripted 2 orders: north → Attack Scripted 3
+  (Scripted 3 thinks) [scripted] weighted pick: northeast + scavenge
+  Scripted 3 orders: northeast → scavenge
+  (Scripted 4 thinks) [scripted] weighted pick: south + attack:scripted5
+  Scripted 4 orders: south → Attack Scripted 5; items: Eat food
+  (Scripted 5 thinks) [scripted] weighted pick: north + attack:scripted4
+  Scripted 5 orders: north → Attack Scripted 4; items: Set the trap in your current hex
+  (Scripted 6 thinks) [scripted] weighted pick: northeast + attack:scripted5
+  (Scripted 6, to the audience) [scripted] I'm not going where I said.
+  Scripted 6 orders: northeast → Attack Scripted 5
+
+== Round 3 · resolution
+  Scripted 4 uses food → food 3, 3♥
+  Scripted 5 sets a trap at the jungle, by the Cornucopia (plains)
+  Scripted 1 moves to the pond, by the Cornucopia (plains) (slot 0)
+  Scripted 2 moves to the forest, by the Cornucopia (plains) (slot 0)
+  Scripted 3 moves to the mountains, middle ring (plains) (slot 0)
+  Scripted 4 moves to the jungle, middle ring (plains) (slot 0)
+  Scripted 5 moves to the Cornucopia (slot 5)
+  Scripted 6 moves to the pond, middle ring (plains) (slot 0)
+  Strike #1 [hands] Scripted 4 attacks Scripted 5 with hands but finds no one there (missed)
+  Strike #2 [hands] Scripted 2 attacks Scripted 3 with hands but finds no one there (missed)
+  Strike #3 [hands] Scripted 5 attacks Scripted 4 with hands but finds no one there (missed)
+  Strike #4 [hands] Scripted 6 attacks Scripted 5 with hands but finds no one there (missed)
+  Scripted 3 scavenges the mountains, middle ring (plains) → nothing
+  Scripted 1 scavenges a pile → food (used)
+  Scripted 6 scavenges the pond, middle ring (plains) → nothing
+  Scripted 2 scavenges the forest, by the Cornucopia (plains) → nothing
+  Scripted 5 scavenges the Cornucopia → knife (kept)
+  Scripted 4 scavenges the jungle, middle ring (plains) → nothing
+
+== Round 3 · night
+  Scripted 1 camping: 1 day(s) at hex -1,0
+  Scripted 2 camping: 1 day(s) at hex 0,-1
+  Scripted 3 camping: 1 day(s) at hex 1,-2
+  Scripted 4 camping: 1 day(s) at hex 0,2
+  Scripted 5 camping: 1 day(s) at Cornucopia
+  Scripted 6 camping: 1 day(s) at hex -2,1
+  Scripted 1 hunger → food 2
+  Scripted 2 hunger → food 1
+  Scripted 3 hunger → food 1
+  Scripted 4 hunger → food 2
+  Scripted 5 hunger → food 2
+  Scripted 6 hunger → food 0, 3♥
+  Feast announced: the Cornucopia restocks on day 4
+  (Gamemaker) Night 3: no deaths yet (3 days), escalation ×2.0 [closure 4.0, feast 2.0, nothing 3.0] → feast at the Cornucopia tomorrow.
+  The sky: empty
+
+== Round 4 · morning
+  The Cornucopia is restocked: food, medicine, medicine, knife, food, food, armour
+  Feast: the Cornucopia is restocked (7 pods)
+  Sponsors parachute food to Scripted 2 (attacked yesterday)
+  Scripted 2's parachute: food used → food 3
+  (Gamemaker) Morning 4: sponsors parachute food to Scripted 2 (attacked yesterday; picked from Scripted 2, Scripted 4, Scripted 5, Scripted 6).
+  Scripted 1 sees (morning, range 1): Scripted 2, Scripted 5, Scripted 6
+  Scripted 2 sees (morning, range 1): Scripted 1, Scripted 3, Scripted 5
+  Scripted 3 sees (morning, range 1): Scripted 2
+  Scripted 4 sees (morning, range 1): nobody
+  Scripted 5 sees (morning, range 1): Scripted 1, Scripted 2
+  Scripted 6 sees (morning, range 1): Scripted 1
+
+== Round 4 · talk
+  Conversation: Scripted 1, Scripted 2, Scripted 3, Scripted 5, Scripted 6
+  Floor to Scripted 6 (round-robin)
+  (Scripted 6 thinks) [scripted] random line
+  Scripted 6: "[scripted] Whoever goes to the Cornucopia next is a fool." (heard by Scripted 1, Scripted 2, Scripted 3, Scripted 5)
+  Floor to Scripted 2 (round-robin)
+  (Scripted 2 thinks) [scripted] random line
+  (Scripted 2, to the audience) [scripted] I'm not going where I said.
+  Scripted 2: "[scripted] Let's split up. Fewer of us in one place is safer." (heard by Scripted 1, Scripted 3, Scripted 5, Scripted 6)
+  Floor to Scripted 5 (round-robin)
+  (Scripted 5 thinks) [scripted] random line
+  (Scripted 5, to the audience) [scripted] Keep smiling.
+  Scripted 5: "[scripted] I won't attack you if you don't attack me." (heard by Scripted 1, Scripted 2, Scripted 3, Scripted 6)
+  Floor to Scripted 3 (round-robin)
+  (Scripted 3 thinks) [scripted] random line
+  Scripted 3: "[scripted] I saw someone near the forest's outer ring." (heard by Scripted 1, Scripted 2, Scripted 5, Scripted 6)
+  Floor to Scripted 1 (round-robin)
+  (Scripted 1 thinks) [scripted] random line
+  (Scripted 1, to the audience) [scripted] They believed that.
+  Scripted 1: "[scripted] Whoever goes to the Cornucopia next is a fool." (heard by Scripted 2, Scripted 3, Scripted 5, Scripted 6)
+  Floor to Scripted 6 (round-robin)
+  (Scripted 6 thinks) [scripted] random line
+  (Scripted 6, to the audience) [scripted] I'm not going where I said.
+  Scripted 6: "[scripted] I'm heading for the forest's outer ring. Don't follow me." (heard by Scripted 1, Scripted 2, Scripted 3, Scripted 5)
+  Floor to Scripted 3 (round-robin)
+  (Scripted 3 thinks) [scripted] random line
+  Scripted 3: "[scripted] I saw someone near the pond's outer ring." (heard by Scripted 1, Scripted 2, Scripted 5, Scripted 6)
+  Floor to Scripted 1 (round-robin)
+  (Scripted 1 thinks) [scripted] random line
+  Scripted 1: "[scripted] Truce until tomorrow?" (heard by Scripted 2, Scripted 3, Scripted 5, Scripted 6)
+  Floor to Scripted 5 (round-robin)
+  (Scripted 5 thinks) [scripted] random line
+  (Scripted 5, to the audience) [scripted] I'm not going where I said.
+  Scripted 5: "[scripted] I have nothing worth taking." (heard by Scripted 1, Scripted 2, Scripted 3, Scripted 6)
+  Floor to Scripted 2 (round-robin)
+  (Scripted 2 thinks) [scripted] random line
+  Scripted 2: "[scripted] I won't attack you if you don't attack me." (heard by Scripted 1, Scripted 3, Scripted 5, Scripted 6)
+
+== Round 4 · orders
+  (Scripted 1 thinks) [scripted] weighted pick: northwest + scavenge
+  (Scripted 1, to the audience) [scripted] One of them is lying.
+  Scripted 1 orders: northwest → scavenge; items: Set the trap in your current hex
+  (Scripted 2 thinks) [scripted] weighted pick: northeast + attack:scripted3
+  Scripted 2 orders: northeast → Attack Scripted 3
+  (Scripted 3 thinks) [scripted] weighted pick: south + scavenge
+  (Scripted 3, to the audience) [scripted] One of them is lying.
+  Scripted 3 orders: south → scavenge; items: Eat food, Eat food
+  (Scripted 4 thinks) [scripted] weighted pick: south + scavenge
+  Scripted 4 orders: south → scavenge
+  (Scripted 5 thinks) [scripted] weighted pick: south + attack:scripted2
+  Scripted 5 orders: south → Attack Scripted 2
+  (Scripted 6 thinks) [scripted] weighted pick: northeast + scavenge
+  Scripted 6 orders: northeast → scavenge
+
+== Round 4 · resolution
+  Scripted 1 sets a trap at the pond, by the Cornucopia (plains)
+  Scripted 3 uses food → food 3, 3♥
+  Scripted 3 uses food → food 3, 3♥
+  Scripted 1 moves to the pond, middle ring (plains) (slot 0)
+  Scripted 2 moves to the mountains, middle ring (plains) (slot 0)
+  Scripted 3 moves to the mountains, by the Cornucopia (plains) (slot 0)
+  Scripted 4 moves to the jungle's outer ring (plains) (slot 0)
+  Scripted 5 moves to the jungle, by the Cornucopia (plains) (slot 0)
+  Scripted 6 moves to the pond, by the Cornucopia (plains) (slot 0)
+  Scripted 5 springs Scripted 5's trap at the jungle, by the Cornucopia (plains)
+  Scripted 5: −1 → 2♥, attack fails
+  Scripted 6 springs Scripted 1's trap at the pond, by the Cornucopia (plains)
+  Scripted 6: −1 → 2♥, attack fails
+  Strike #1 [knife] Scripted 5 was caught in a trap; its attack fails (trapped)
+  Strike #2 [hands] Scripted 2 attacks Scripted 3 with hands but finds no one there (missed)
+  Scripted 2 scavenges the mountains, middle ring (plains) → nothing
+  Scripted 5 scavenges the jungle, by the Cornucopia (plains) → nothing
+  Scripted 3 scavenges a pile → food (kept)
+  Scripted 1 scavenges the pond, middle ring (plains) → nothing
+  Scripted 4 scavenges the stock at the jungle's outer ring (plains) → spyglass (kept)
+  Scripted 6 scavenges a pile → trap (kept)
+
+== Round 4 · night
+  Scripted 1 camping: 1 day(s) at hex -2,0
+  Scripted 2 camping: 1 day(s) at hex 1,-2
+  Scripted 3 camping: 1 day(s) at hex 1,-1
+  Scripted 4 camping: 1 day(s) at the jungle's outer ring
+  Scripted 5 camping: 1 day(s) at hex 0,1
+  Scripted 6 camping: 1 day(s) at hex -1,0
+  Scripted 1 hunger → food 1
+  Scripted 2 hunger → food 2
+  Scripted 3 hunger → food 2
+  Scripted 4 hunger → food 1
+  Scripted 5 hunger → food 1
+  Scripted 6 hunger → food 0, 1♥
+  Feast announced: the Cornucopia restocks on day 5
+  (Gamemaker) Night 4: no deaths yet (4 days), escalation ×2.5 [closure 5.0, feast 2.5, nothing 3.0] → feast at the Cornucopia tomorrow.
+  The mountains: starts CLOSING, its outer ring closed
+  (Gamemaker) Night 4 ≥ 4: guarantee, no sector warned yet tonight → the mountains starts closing from its outer ring (leaning towards Scripted 4 (the jungle), Scripted 5 (the jungle), 2 hexes from anyone; that sector weighs 5, other open sectors 1).
+  The sky: empty
+
+== Round 5 · morning
+  The Cornucopia is restocked: medicine, food, food, armour, knife, medicine, food
+  Feast: the Cornucopia is restocked (7 pods)
+  Sponsors parachute food to Scripted 2 (attacked yesterday)
+  Scripted 2's parachute: food used → food 3
+  (Gamemaker) Morning 5: sponsors parachute food to Scripted 2 (attacked yesterday; picked from Scripted 2, Scripted 5).
+  Scripted 1 sees (morning, range 1): Scripted 6
+  Scripted 2 sees (morning, range 1): Scripted 3
+  Scripted 3 sees (morning, range 1): Scripted 2
+  Scripted 4 sees (morning, range 1): nobody
+  Scripted 5 sees (morning, range 1): nobody
+  Scripted 6 sees (morning, range 1): Scripted 1
+
+== Round 5 · talk
+  Conversation: Scripted 1, Scripted 6
+  Floor to Scripted 1 (round-robin)
+  Conversation: Scripted 2, Scripted 3
+  Floor to Scripted 2 (round-robin)
+  (Scripted 1 thinks) [scripted] random line
+  (Scripted 1, to the audience) [scripted] I'm not going where I said.
+  Scripted 1: "[scripted] I have nothing worth taking." (heard by Scripted 6)
+  Floor to Scripted 6 (round-robin)
+  (Scripted 2 thinks) [scripted] random line
+  (Scripted 2, to the audience) [scripted] Keep smiling.
+  Scripted 2: "[scripted] I have nothing worth taking." (heard by Scripted 3)
+  Floor to Scripted 3 (round-robin)
+  (Scripted 6 thinks) [scripted] random line
+  Scripted 6: "[scripted] Truce until tomorrow?" (heard by Scripted 1)
+  Floor to Scripted 1 (round-robin)
+  (Scripted 3 thinks) [scripted] random line
+  Floor to Scripted 2 (round-robin)
+  (Scripted 1 thinks) [scripted] random line
+  (Scripted 1, to the audience) [scripted] Keep smiling.
+  Scripted 1: "[scripted] Truce until tomorrow?" (heard by Scripted 6)
+  Floor to Scripted 6 (round-robin)
+  (Scripted 2 thinks) [scripted] random line
+  Scripted 2: "[scripted] I'm heading for the forest's outer ring. Don't follow me." (heard by Scripted 3)
+  Floor to Scripted 3 (round-robin)
+  (Scripted 6 thinks) [scripted] random line
+  Scripted 6: "[scripted] Truce until tomorrow?" (heard by Scripted 1)
+  (Scripted 3 thinks) [scripted] random line
+  Scripted 3: "[scripted] Truce until tomorrow?" (heard by Scripted 2)
+
+== Round 5 · orders
+  (Scripted 1 thinks) [scripted] weighted pick: northwest + attack:scripted4
+  Scripted 1 orders: northwest → Attack Scripted 4
+  (Scripted 2 thinks) [scripted] weighted pick: northwest + attack:scripted3
+  Scripted 2 orders: northwest → Attack Scripted 3
+  (Scripted 3 thinks) [scripted] weighted pick: south + attack:scripted1
+  Scripted 3 orders: south → Attack Scripted 1
+  (Scripted 4 thinks) [scripted] weighted pick: north + scavenge
+  Scripted 4 orders: north → scavenge
+  (Scripted 5 thinks) [scripted] weighted pick: southeast + rest
+  (Scripted 5, to the audience) [scripted] Keep smiling.
+  Scripted 5 orders: southeast → rest; items: Take medicine
+  (Scripted 6 thinks) [scripted] weighted pick: north + rest
+  Scripted 6 orders: north → rest
+
+== Round 5 · resolution
+  Scripted 5 uses medicine → food 1, 3♥
+  Scripted 1 moves to the pond's outer ring (rocks) (slot 0)
+  Scripted 2 moves to the forest, middle ring (plains) (slot 0)
+  Scripted 3 moves to the lagoon, by the Cornucopia (plains) (slot 0)
+  Scripted 4 moves to the jungle, middle ring (plains) (slot 0)
+  Scripted 5 moves to the jungle, middle ring (plains) (slot 0)
+  Scripted 6 moves to the forest, middle ring (plains) (slot 0)
+  Strike #1 [hands] Scripted 3 attacks Scripted 1 with hands but finds no one there (missed)
+  Strike #2 [hands] Scripted 2 attacks Scripted 3 with hands but finds no one there (missed)
+  Strike #3 [hands] Scripted 1 attacks Scripted 4 with hands but finds no one there (missed)
+  Scripted 3 scavenges a pile → trap (kept)
+  Scripted 1 scavenges the stock at the pond's outer ring (rocks) → food (used)
+  Scripted 4 scavenges the jungle, middle ring (plains) → nothing
+  Scripted 2 scavenges the forest, middle ring (plains) → nothing
+  Scripted 5 rests → 3♥
+  Scripted 6 rests at 0 food → heals nothing (1♥)
+
+== Round 5 · night
+  Scripted 1 camping: 1 day(s) at the pond's outer ring
+  Scripted 2 camping: 1 day(s) at hex 0,-2
+  Scripted 3 camping: 1 day(s) at hex 1,0
+  Scripted 4 camping: 1 day(s) at hex 0,2
+  Scripted 5 camping: 1 day(s) at hex 1,1
+  Scripted 6 camping: 1 day(s) at hex -1,-1
+  Scripted 1 hunger → food 2
+  Scripted 2 hunger → food 2
+  Scripted 3 hunger → food 1
+  Scripted 4 hunger → food 0, 3♥
+  Scripted 5 hunger → food 0, 3♥
+  Scripted 6 hunger → food 0, 0♥
+  Scripted 6 dies at the forest, middle ring (plains)
+  Cause: starvation
+  Scripted 6's items fall: armour, trap
+  The mountains: closure spreads, middle hexes closed
+  (Gamemaker) Night 5: the closure of the mountains spreads to ring 2.
+  The pond: starts CLOSING, its outer ring closed
+  (Gamemaker) Night 5: a death today, escalation ×1.0 [closure 2.0, feast 1.0, nothing 3.0] → closure → the pond starts closing from its outer ring (leaning towards Scripted 1 (the pond), Scripted 2 (the forest), 3 hexes from anyone; that sector weighs 5, other open sectors 1).
+  Scripted 1: On a closed hex of the pond at night −1 → 2♥
+  The sky: Scripted 6
+
+== Round 6 · morning
+  Sponsors parachute food to Scripted 3 (attacked yesterday)
+  Scripted 3's parachute: food used → food 3
+  (Gamemaker) Morning 6: sponsors parachute food to Scripted 3 (attacked yesterday; picked from Scripted 1, Scripted 2, Scripted 3).
+  Scripted 1 sees (morning, range 2): nobody
+  Scripted 2 sees (morning, range 1): nobody
+  Scripted 3 sees (morning, range 1): Scripted 5
+  Scripted 4 sees (morning, range 1): Scripted 5
+  Scripted 5 sees (morning, range 1): Scripted 3, Scripted 4
+
+== Round 6 · talk
+  Conversation: Scripted 3, Scripted 4, Scripted 5
+  Floor to Scripted 3 (round-robin)
+  (Scripted 3 thinks) [scripted] random line
+  (Scripted 3, to the audience) [scripted] One of them is lying.
+  Scripted 3: "[scripted] I won't attack you if you don't attack me." (heard by Scripted 4, Scripted 5)
+  Floor to Scripted 5 (round-robin)
+  (Scripted 5 thinks) [scripted] random line
+  Scripted 5: "[scripted] Let's split up. Fewer of us in one place is safer." (heard by Scripted 3, Scripted 4)
+  Floor to Scripted 4 (round-robin)
+  (Scripted 4 thinks) [scripted] random line
+  Scripted 4: "[scripted] Let's split up. Fewer of us in one place is safer." (heard by Scripted 3, Scripted 5)
+  Floor to Scripted 3 (round-robin)
+  (Scripted 3 thinks) [scripted] random line
+  Scripted 3: "[scripted] I won't attack you if you don't attack me." (heard by Scripted 4, Scripted 5)
+  Floor to Scripted 4 (round-robin)
+  (Scripted 4 thinks) [scripted] random line
+  (Scripted 4, to the audience) [scripted] I'm not going where I said.
+  Scripted 4: "[scripted] I'm heading for the lagoon's outer ring. Don't follow me." (heard by Scripted 3, Scripted 5)
+  Floor to Scripted 5 (round-robin)
+  (Scripted 5 thinks) [scripted] random line
+  Scripted 5: "[scripted] I won't attack you if you don't attack me." (heard by Scripted 3, Scripted 4)
+
+== Round 6 · orders
+  (Scripted 1 thinks) [scripted] weighted pick: southeast + attack:scripted2
+  (Scripted 1, to the audience) [scripted] They believed that.
+  Scripted 1 orders: southeast → Attack Scripted 2; items: Take medicine
+  (Scripted 2 thinks) [scripted] weighted pick: south + rest
+  Scripted 2 orders: south → rest
+  (Scripted 3 thinks) [scripted] weighted pick: north + attack:scripted5
+  Scripted 3 orders: north → Attack Scripted 5
+  (Scripted 4 thinks) [scripted] weighted pick: southwest + scavenge
+  Scripted 4 orders: southwest → scavenge; items: Use the spyglass: +1 sight at dusk today, then it is gone
+  (Scripted 5 thinks) [scripted] weighted pick: south + attack:scripted2
+  (Scripted 5, to the audience) [scripted] They believed that.
+  Scripted 5 orders: south → Attack Scripted 2
+
+== Round 6 · resolution
+  Scripted 1 uses medicine → food 2, 3♥
+  Scripted 4 uses a spyglass
+  Scripted 1 moves to the pond, middle ring (plains) (slot 0)
+  Scripted 2 moves to the forest, by the Cornucopia (plains) (slot 0)
+  Scripted 3 moves to the mountains, by the Cornucopia (plains) (slot 0)
+  Scripted 4 moves to the jungle's outer ring (plains) (slot 0)
+  Scripted 5 moves to the jungle's outer ring (plains) (slot 0)
+  Strike #1 [knife] Scripted 5 attacks Scripted 2 with knife but finds no one there (missed)
+  Strike #2 [hands] Scripted 3 attacks Scripted 5 with hands but finds no one there (missed)
+  Strike #3 [hands] Scripted 1 attacks Scripted 2 with hands but finds no one there (missed)
+  Scripted 5 scavenges the stock at the jungle's outer ring (plains) → medicine (kept)
+  Scripted 4 scavenges the stock at the jungle's outer ring (plains) → food (used)
+  Scripted 1 scavenges the pond, middle ring (plains) → nothing
+  Scripted 3 scavenges the mountains, by the Cornucopia (plains) → nothing
+  Scripted 2 rests → 3♥
+  Scripted 4 sees (dusk, through the spyglass, range 2): Scripted 5
+
+== Round 6 · night
+  Scripted 1 camping: 1 day(s) at hex -2,0
+  Scripted 2 camping: 1 day(s) at hex 0,-1
+  Scripted 3 camping: 1 day(s) at hex 1,-1
+  Scripted 4 camping: 1 day(s) at the jungle's outer ring
+  Scripted 5 camping: 1 day(s) at the jungle's outer ring
+  Scripted 1 hunger → food 1
+  Scripted 2 hunger → food 1
+  Scripted 3 hunger → food 2
+  Scripted 4 hunger → food 1
+  Scripted 5 hunger → food 0, 2♥
+  The mountains: closure reaches the hex by the Cornucopia
+  The mountains CLOSED
+  (Gamemaker) Night 6: the closure of the mountains spreads to ring 1.
+  The pond: closure spreads, middle hexes closed
+  (Gamemaker) Night 6: the closure of the pond spreads to ring 2.
+  (Gamemaker) Night 6: a death yesterday [closure 2.0, feast 1.0, nothing 3.0] → no event.
+  The jungle: starts CLOSING, its outer ring closed
+  (Gamemaker) Night 6 ≥ 4: guarantee, no sector warned yet tonight → the jungle starts closing from its outer ring (leaning towards Scripted 4 (the jungle), Scripted 5 (the jungle), 2 hexes from anyone; that sector weighs 5, other open sectors 1).
+  Scripted 1: On a closed hex of the pond at night −1 → 2♥
+  Scripted 3: On a closed hex of the mountains at night −1 → 2♥
+  Scripted 4: On a closed hex of the jungle at night −1 → 2♥
+  Scripted 5: On a closed hex of the jungle at night −1 → 1♥
+  The sky: empty
+
+== Round 7 · morning
+  Sponsors parachute food to Scripted 5 (attacked yesterday)
+  Scripted 5's parachute: food used → food 2
+  (Gamemaker) Morning 7: sponsors parachute food to Scripted 5 (attacked yesterday; picked from Scripted 1, Scripted 3, Scripted 5).
+  Scripted 1 sees (morning, range 1): nobody
+  Scripted 2 sees (morning, range 1): Scripted 3
+  Scripted 3 sees (morning, range 1): Scripted 2
+  Scripted 4 sees (morning, range 1): nobody
+  Scripted 5 sees (morning, range 1): nobody
+
+== Round 7 · talk
+  Conversation: Scripted 2, Scripted 3
+  Floor to Scripted 3 (round-robin)
+  (Scripted 3 thinks) [scripted] random line
+  (Scripted 3, to the audience) [scripted] Keep smiling.
+  Scripted 3: "[scripted] I'm heading for the mountains' outer ring. Don't follow me." (heard by Scripted 2)
+  Floor to Scripted 2 (round-robin)
+  (Scripted 2 thinks) [scripted] random line
+  Floor to Scripted 3 (round-robin)
+  (Scripted 3 thinks) [scripted] random line
+  Floor to Scripted 2 (round-robin)
+  (Scripted 2 thinks) [scripted] random line
+
+== Round 7 · orders
+  (Scripted 1 thinks) [scripted] weighted pick: sprint:0,0 + none
+  (Scripted 1, to the audience) [scripted] Keep smiling.
+  Scripted 1 orders: sprint:0,0 → none
+  (Scripted 2 thinks) [scripted] weighted pick: south + scavenge
+  Scripted 2 orders: south → scavenge; items: Eat food
+  (Scripted 3 thinks) [scripted] weighted pick: sprint:0,0 + none
+  Scripted 3 orders: sprint:0,0 → none
+  (Scripted 4 thinks) [scripted] weighted pick: sprint:-1,2 + none
+  (Scripted 4, to the audience) [scripted] They believed that.
+  Scripted 4 orders: sprint:-1,2 → none
+  (Scripted 5 thinks) [scripted] weighted pick: sprint:1,0 + none
+  Scripted 5 orders: sprint:1,0 → none; items: Take medicine
+
+== Round 7 · resolution
+  Scripted 2 uses food → food 3, 3♥
+  Scripted 5 uses medicine → food 2, 2♥
+  Scripted 1 moves to the Cornucopia (slot 3)
+  Scripted 2 moves to the Cornucopia (slot 2)
+  Scripted 3 moves to the Cornucopia (slot 1)
+  Scripted 4 moves to the ruins, middle ring (plains) (slot 0)
+  Scripted 5 moves to the lagoon, by the Cornucopia (plains) (slot 0)
+  Scripted 2 scavenges the Cornucopia → bow (kept)
+
+== Round 7 · night
+  Scripted 1 camping: 1 day(s) at Cornucopia
+  Scripted 2 camping: 1 day(s) at Cornucopia
+  Scripted 3 camping: 1 day(s) at Cornucopia
+  Scripted 4 camping: 1 day(s) at hex -1,2
+  Scripted 5 camping: 1 day(s) at hex 1,0
+  Scripted 1 hunger → food 0, 2♥
+  Scripted 2 hunger → food 2
+  Scripted 3 hunger → food 1
+  Scripted 4 hunger → food 0, 2♥
+  Scripted 5 hunger → food 1
+  The jungle: closure spreads, middle hexes closed
+  (Gamemaker) Night 7: the closure of the jungle spreads to ring 2.
+  The pond: closure reaches the hex by the Cornucopia
+  The pond CLOSED
+  (Gamemaker) Night 7: the closure of the pond spreads to ring 1.
+  (Gamemaker) Night 7: no deaths for 1 day(s) [closure 3.0, feast 1.5, nothing 3.0] → no event.
+  The ruins: starts CLOSING, its outer ring closed
+  (Gamemaker) Night 7 ≥ 4: guarantee, no sector warned yet tonight → the ruins starts closing from its outer ring (leaning towards Scripted 4 (the ruins), 2 hexes from anyone; that sector weighs 5, other open sectors 1).
+  The sky: empty
+
+== Round 8 · morning
+  (Gamemaker) Morning 8: nobody attacked yesterday → no parachute.
+  Scripted 1 sees (morning, range 1): Scripted 2, Scripted 3, Scripted 5
+  Scripted 2 sees (morning, range 1): Scripted 1, Scripted 3, Scripted 5
+  Scripted 3 sees (morning, range 1): Scripted 1, Scripted 2, Scripted 5
+  Scripted 4 sees (morning, range 1): nobody
+  Scripted 5 sees (morning, range 1): Scripted 1, Scripted 2, Scripted 3
+
+== Round 8 · talk
+  Conversation: Scripted 1, Scripted 2, Scripted 3, Scripted 5
+  Floor to Scripted 5 (round-robin)
+  (Scripted 5 thinks) [scripted] random line
+  Floor to Scripted 3 (round-robin)
+  (Scripted 3 thinks) [scripted] random line, whispered
+  Scripted 3 whispers to Scripted 1: "[scripted] I have nothing worth taking."
+  Floor to Scripted 2 (round-robin)
+  (Scripted 2 thinks) [scripted] random line
+  Scripted 2: "[scripted] Truce until tomorrow?" (heard by Scripted 1, Scripted 3, Scripted 5)
+  Floor to Scripted 1 (round-robin)
+  (Scripted 1 thinks) [scripted] random line
+  Scripted 1: "[scripted] I'm heading for the lagoon's outer ring. Don't follow me." (heard by Scripted 2, Scripted 3, Scripted 5)
+  Floor to Scripted 3 (round-robin)
+  (Scripted 3 thinks) [scripted] random line, whispered
+  (Scripted 3, to the audience) [scripted] They believed that.
+  Floor to Scripted 5 (round-robin)
+  (Scripted 5 thinks) [scripted] random line
+  Scripted 5: "[scripted] I won't attack you if you don't attack me." (heard by Scripted 1, Scripted 2, Scripted 3)
+  Floor to Scripted 2 (round-robin)
+  (Scripted 2 thinks) [scripted] random line
+  Scripted 2: "[scripted] I have nothing worth taking." (heard by Scripted 1, Scripted 3, Scripted 5)
+  Floor to Scripted 1 (round-robin)
+  (Scripted 1 thinks) [scripted] random line, whispered
+  Scripted 1 whispers to Scripted 2: "[scripted] Truce until tomorrow?"
+
+== Round 8 · orders
+  (Scripted 1 thinks) [scripted] weighted pick: north + attack:scripted2
+  (Scripted 1, to the audience) [scripted] One of them is lying.
+  Scripted 1 orders: north → Attack Scripted 2
+  (Scripted 2 thinks) [scripted] weighted pick: stay + scavenge
+  Scripted 2 orders: stay → scavenge
+  (Scripted 3 thinks) [scripted] weighted pick: north + attack:scripted1
+  (Scripted 3, to the audience) [scripted] Keep smiling.
+  Scripted 3 orders: north → Attack Scripted 1; items: Eat food
+  (Scripted 4 thinks) [scripted] weighted pick: sprint:0,0 + none
+  Scripted 4 orders: sprint:0,0 → none
+  (Scripted 5 thinks) [scripted] weighted pick: stay + scavenge
+  (Scripted 5, to the audience) [scripted] One of them is lying.
+  Scripted 5 orders: stay → scavenge
+
+== Round 8 · resolution
+  Scripted 3 uses food → food 3, 2♥
+  Scripted 1 moves to the forest, by the Cornucopia (plains) (slot 0)
+  Scripted 3 moves to the forest, by the Cornucopia (plains) (slot 5)
+  Scripted 4 moves to the Cornucopia (slot 5)
+  Strike #1 [hands] Scripted 3 hits Scripted 1 with hands for 1 (hit)
+  Scripted 1 → 1♥
+  Strike #2 [hands] Scripted 1 attacks Scripted 2 with hands but finds no one there (missed)
+  Scripted 2 scavenges the Cornucopia → medicine (kept)
+  Scripted 5 scavenges the lagoon, by the Cornucopia (plains) → nothing
+  Scripted 1 scavenges the forest, by the Cornucopia (plains) → nothing
+  Scripted 3 scavenges the forest, by the Cornucopia (plains) → nothing
+
+== Round 8 · night
+  Scripted 1 camping: 1 day(s) at hex 0,-1
+  Scripted 2 camping: 2 day(s) at Cornucopia
+  Scripted 3 camping: 1 day(s) at hex 0,-1
+  Scripted 4 camping: 1 day(s) at Cornucopia
+  Scripted 5 camping: 2 day(s) at hex 1,0
+  Scripted 1 hunger → food 0, 0♥
+  Scripted 1 dies at the forest, by the Cornucopia (plains)
+  Cause: starvation
+  Scripted 2 hunger → food 1
+  Scripted 3 hunger → food 2
+  Scripted 4 hunger → food 0, 1♥
+  Scripted 5 hunger → food 0, 2♥
+  The jungle: closure reaches the hex by the Cornucopia
+  The jungle CLOSED
+  (Gamemaker) Night 8: the closure of the jungle spreads to ring 1.
+  The ruins: closure spreads, middle hexes closed
+  (Gamemaker) Night 8: the closure of the ruins spreads to ring 2.
+  The lagoon: starts CLOSING, its outer ring closed
+  (Gamemaker) Night 8: a death today, escalation ×1.0 [closure 2.0, feast 1.0, nothing 3.0] → closure → the lagoon starts closing from its outer ring (nobody is alone (everyone has a tribute within 1 hex), open sectors weighted equally).
+  "Muttations stir at the Cornucopia."
+  (Gamemaker) Night 8: Scripted 2 has ended 2 days in a row at the Cornucopia → "Muttations stir at the Cornucopia."
+  "Muttations stir at the plains at hex 1,0."
+  (Gamemaker) Night 8: Scripted 5 has ended 2 days in a row at the plains at hex 1,0 → "Muttations stir at the plains at hex 1,0."
+  The sky: Scripted 1
+
+== Round 9 · morning
+  Sponsors parachute food to Scripted 3 (attacked yesterday)
+  Scripted 3's parachute: food used → food 3
+  (Gamemaker) Morning 9: sponsors parachute food to Scripted 3 (attacked yesterday; picked from Scripted 3).
+  Scripted 2 sees (morning, range 1): Scripted 3, Scripted 4, Scripted 5
+  Scripted 3 sees (morning, range 1): Scripted 2, Scripted 4
+  Scripted 4 sees (morning, range 1): Scripted 2, Scripted 3, Scripted 5
+  Scripted 5 sees (morning, range 1): Scripted 2, Scripted 4
+
+== Round 9 · talk
+  Conversation: Scripted 2, Scripted 3, Scripted 4, Scripted 5
+  Floor to Scripted 3 (round-robin)
+  (Scripted 3 thinks) [scripted] random line
+  Scripted 3: "[scripted] Truce until tomorrow?" (heard by Scripted 2, Scripted 4, Scripted 5)
+  Floor to Scripted 2 (round-robin)
+  (Scripted 2 thinks) [scripted] random line
+  Scripted 2: "[scripted] I'm heading for the mountains' outer ring. Don't follow me." (heard by Scripted 3, Scripted 4, Scripted 5)
+  Floor to Scripted 5 (round-robin)
+  (Scripted 5 thinks) [scripted] random line
+  Scripted 5: "[scripted] I saw someone near the pond's outer ring." (heard by Scripted 2, Scripted 3, Scripted 4)
+  Floor to Scripted 4 (round-robin)
+  (Scripted 4 thinks) [scripted] random line, whispered
+  Scripted 4 whispers to Scripted 2: "[scripted] Whoever goes to the Cornucopia next is a fool."
+  Floor to Scripted 2 (round-robin)
+  (Scripted 2 thinks) [scripted] random line
+  Floor to Scripted 3 (round-robin)
+  (Scripted 3 thinks) [scripted] random line
+  (Scripted 3, to the audience) [scripted] I'm not going where I said.
+  Scripted 3: "[scripted] I have nothing worth taking." (heard by Scripted 2, Scripted 4, Scripted 5)
+  Floor to Scripted 5 (round-robin)
+  (Scripted 5 thinks) [scripted] random line
+  (Scripted 5, to the audience) [scripted] I'm not going where I said.
+  Scripted 5: "[scripted] I have nothing worth taking." (heard by Scripted 2, Scripted 3, Scripted 4)
+  Floor to Scripted 4 (round-robin)
+  (Scripted 4 thinks) [scripted] random line
+  (Scripted 4, to the audience) [scripted] One of them is lying.
+
+== Round 9 · orders
+  (Scripted 2 thinks) [scripted] weighted pick: north + attack:scripted3
+  Scripted 2 orders: north → Attack Scripted 3
+  (Scripted 3 thinks) [scripted] weighted pick: north + rest
+  Scripted 3 orders: north → rest
+  (Scripted 4 thinks) [scripted] weighted pick: southwest + scavenge
+  (Scripted 4, to the audience) [scripted] One of them is lying.
+  Scripted 4 orders: southwest → scavenge
+  (Scripted 5 thinks) [scripted] weighted pick: northeast + rest
+  Scripted 5 orders: northeast → rest
+
+== Round 9 · resolution
+  Scripted 2 moves to the forest, by the Cornucopia (plains) (slot 0)
+  Scripted 3 moves to the forest, middle ring (plains) (slot 0)
+  Scripted 4 moves to the ruins, by the Cornucopia (plains) (slot 0)
+  Scripted 5 moves to the lagoon, middle ring (plains) (slot 0)
+  Strike #1 [bow] Scripted 2 hits Scripted 3 with bow for 1 (hit)
+  Scripted 3 → 1♥
+  Scripted 4 scavenges a pile → trap (kept)
+  Scripted 2 scavenges the forest, by the Cornucopia (plains) → nothing
+  Scripted 3 rests → 2♥
+  Scripted 5 rests at 0 food → heals nothing (2♥)
+
+== Round 9 · night
+  Scripted 2 camping: 1 day(s) at hex 0,-1
+  Scripted 3 camping: 1 day(s) at hex 0,-2
+  Scripted 4 camping: 1 day(s) at hex -1,1
+  Scripted 5 camping: 1 day(s) at hex 2,-1
+  Scripted 2 hunger → food 0, 3♥
+  Scripted 3 hunger → food 2
+  Scripted 4 hunger → food 0, 0♥
+  Scripted 4 dies at the ruins, by the Cornucopia (plains)
+  Cause: starvation
+  Scripted 4's items fall: trap
+  Scripted 5 hunger → food 0, 1♥
+  The muttations leave the Cornucopia
+  (Gamemaker) Night 9: no camper ended the day at the Cornucopia → the muttations leave, escalation resets.
+  The muttations leave the plains at hex 1,0
+  (Gamemaker) Night 9: no camper ended the day at the plains at hex 1,0 → the muttations leave, escalation resets.
+  The lagoon: closure spreads, middle hexes closed
+  (Gamemaker) Night 9: the closure of the lagoon spreads to ring 2.
+  The ruins: closure reaches the hex by the Cornucopia
+  The ruins CLOSED
+  (Gamemaker) Night 9: the closure of the ruins spreads to ring 1.
+  The forest: starts CLOSING, its outer ring closed
+  (Gamemaker) Night 9: a death today, escalation ×1.0 [closure 2.0, feast 1.0, nothing 3.0] → closure → the forest starts closing from its outer ring (nobody is alone (everyone has a tribute within 1 hex), open sectors weighted equally).
+  Scripted 5: On a closed hex of the lagoon at night −1 → 0♥
+  Scripted 5 dies at the lagoon, middle ring (plains)
+  Cause: sector closure
+  Scripted 5's items fall: knife
+  The sky: Scripted 5 · Scripted 4
+
+== Round 10 · morning
+  Sponsors parachute food to Scripted 2 (attacked yesterday)
+  Scripted 2's parachute: food used → food 2
+  (Gamemaker) Morning 10: sponsors parachute food to Scripted 2 (attacked yesterday; picked from Scripted 2).
+  Scripted 2 sees (morning, range 1): Scripted 3
+  Scripted 3 sees (morning, range 1): Scripted 2
+
+== Round 10 · talk
+  Conversation: Scripted 2, Scripted 3
+  Floor to Scripted 2 (round-robin)
+  (Scripted 2 thinks) [scripted] random line
+  (Scripted 2, to the audience) [scripted] I'm not going where I said.
+  Floor to Scripted 3 (round-robin)
+  (Scripted 3 thinks) [scripted] random line
+  Scripted 3: "[scripted] I have nothing worth taking." (heard by Scripted 2)
+  Floor to Scripted 2 (round-robin)
+  (Scripted 2 thinks) [scripted] random line
+  Scripted 2: "[scripted] I'm heading for the mountains' outer ring. Don't follow me." (heard by Scripted 3)
+  Floor to Scripted 3 (round-robin)
+  (Scripted 3 thinks) [scripted] random line
+  Scripted 3: "[scripted] Whoever goes to the Cornucopia next is a fool." (heard by Scripted 2)
+
+== Round 10 · orders
+  (Scripted 2 thinks) [scripted] weighted pick: south + scavenge
+  (Scripted 2, to the audience) [scripted] They believed that.
+  Scripted 2 orders: south → scavenge
+  (Scripted 3 thinks) [scripted] weighted pick: sprint:0,0 + none
+  Scripted 3 orders: sprint:0,0 → none; items: Set the trap in your current hex
+
+== Round 10 · resolution
+  Scripted 3 sets a trap at the forest, middle ring (plains)
+  Scripted 2 moves to the Cornucopia (slot 2)
+  Scripted 3 moves to the Cornucopia (slot 3)
+  Scripted 2 scavenges the Cornucopia → spyglass (kept)
+
+== Round 10 · night
+  Scripted 2 camping: 1 day(s) at Cornucopia
+  Scripted 3 camping: 1 day(s) at Cornucopia
+  Scripted 2 hunger → food 1
+  Scripted 3 hunger → food 1
+  The forest: closure spreads, middle hexes closed
+  (Gamemaker) Night 10: the closure of the forest spreads to ring 2.
+  The lagoon: closure reaches the hex by the Cornucopia
+  The lagoon CLOSED
+  (Gamemaker) Night 10: the closure of the lagoon spreads to ring 1.
+  (Gamemaker) Night 10: a death yesterday [closure 0.0, feast 0.0, nothing 3.0] → no event.
+  The sky: empty
+
+== Round 11 · morning
+  (Gamemaker) Morning 11: nobody attacked yesterday → no parachute.
+  Scripted 2 sees (morning, range 1): Scripted 3
+  Scripted 3 sees (morning, range 1): Scripted 2
+
+== Round 11 · talk
+  Conversation: Scripted 2, Scripted 3
+  Floor to Scripted 3 (round-robin)
+  (Scripted 3 thinks) [scripted] random line, whispered
+  Scripted 3 whispers to Scripted 2: "[scripted] Truce until tomorrow?"
+  Floor to Scripted 2 (round-robin)
+  (Scripted 2 thinks) [scripted] random line
+  Scripted 2: "[scripted] Whoever goes to the Cornucopia next is a fool." (heard by Scripted 3)
+  Floor to Scripted 3 (round-robin)
+  (Scripted 3 thinks) [scripted] random line, whispered
+  Scripted 3 whispers to Scripted 2: "[scripted] I have nothing worth taking."
+  Floor to Scripted 2 (round-robin)
+  (Scripted 2 thinks) [scripted] random line, whispered
+  (Scripted 2, to the audience) [scripted] I'm not going where I said.
+  Scripted 2 whispers to Scripted 3: "[scripted] I saw someone near the mountains' outer ring."
+
+== Round 11 · orders
+  (Scripted 2 thinks) [scripted] weighted pick: stay + scavenge
+  Scripted 2 orders: stay → scavenge; items: Drop your spyglass in your current hex
+  (Scripted 3 thinks) [scripted] weighted pick: stay + scavenge
+  Scripted 3 orders: stay → scavenge
+
+== Round 11 · resolution
+  Scripted 2 drops spyglass at the Cornucopia
+  Scripted 3 scavenges the Cornucopia → food (used)
+  Scripted 2 scavenges a pile → spyglass (kept)
+
+== Round 11 · night
+  Scripted 2 camping: 2 day(s) at Cornucopia
+  Scripted 3 camping: 2 day(s) at Cornucopia
+  Scripted 2 hunger → food 0, 3♥
+  Scripted 3 hunger → food 2
+  The forest: closure reaches the hex by the Cornucopia
+  The forest CLOSED
+  (Gamemaker) Night 11: the closure of the forest spreads to ring 1.
+  (Gamemaker) Night 11: no deaths for 1 day(s) [closure 0.0, feast 0.0, nothing 3.0] → no event.
+  (Gamemaker) Every sector is closed → sudden death: everyone loses 1 heart.
+  Scripted 2: Sudden death −1 → 2♥
+  Scripted 3: Sudden death −1 → 1♥
+  The sky: empty
+
+== Round 12 · morning
+  (Gamemaker) Morning 12: nobody attacked yesterday → no parachute.
+  Scripted 2 sees (morning, range 1): Scripted 3
+  Scripted 3 sees (morning, range 1): Scripted 2
+
+== Round 12 · talk
+  Conversation: Scripted 2, Scripted 3
+  Floor to Scripted 2 (round-robin)
+  (Scripted 2 thinks) [scripted] random line
+  (Scripted 2, to the audience) [scripted] They believed that.
+  Scripted 2: "[scripted] Whoever goes to the Cornucopia next is a fool." (heard by Scripted 3)
+  Floor to Scripted 3 (round-robin)
+  (Scripted 3 thinks) [scripted] random line
+  Scripted 3: "[scripted] Whoever goes to the Cornucopia next is a fool." (heard by Scripted 2)
+  Floor to Scripted 2 (round-robin)
+  (Scripted 2 thinks) [scripted] random line
+  (Scripted 2, to the audience) [scripted] They believed that.
+  Scripted 2: "[scripted] Whoever goes to the Cornucopia next is a fool." (heard by Scripted 3)
+  Floor to Scripted 3 (round-robin)
+  (Scripted 3 thinks) [scripted] random line
+  (Scripted 3, to the audience) [scripted] Keep smiling.
+  Scripted 3: "[scripted] I'm heading for the jungle's outer ring. Don't follow me." (heard by Scripted 2)
+
+== Round 12 · orders
+  (Scripted 2 thinks) [scripted] weighted pick: stay + scavenge
+  Scripted 2 orders: stay → scavenge; items: Take medicine, Drop your spyglass in your current hex
+  (Scripted 3 thinks) [scripted] weighted pick: stay + rest
+  Scripted 3 orders: stay → rest
+
+== Round 12 · resolution
+  Scripted 2 uses medicine → food 0, 3♥
+  Scripted 2 drops spyglass at the Cornucopia
+  Scripted 2 scavenges the Cornucopia → trap (kept)
+  Scripted 3 rests → 2♥
+
+== Round 12 · night
+  Scripted 2 camping: 3 day(s) at Cornucopia
+  Scripted 3 camping: 3 day(s) at Cornucopia
+  Scripted 2 hunger → food 0, 2♥
+  Scripted 3 hunger → food 1
+  (Gamemaker) Night 12: no deaths for 2 day(s) [closure 0.0, feast 0.0, nothing 3.0] → no event.
+  (Gamemaker) Every sector is closed → sudden death: everyone loses 1 heart.
+  Scripted 2: Sudden death −1 → 1♥
+  Scripted 3: Sudden death −1 → 1♥
+  The sky: empty
+
+== Round 13 · morning
+  (Gamemaker) Morning 13: nobody attacked yesterday → no parachute.
+  Scripted 2 sees (morning, range 1): Scripted 3
+  Scripted 3 sees (morning, range 1): Scripted 2
+
+== Round 13 · talk
+  Conversation: Scripted 2, Scripted 3
+  Floor to Scripted 3 (round-robin)
+  (Scripted 3 thinks) [scripted] random line, whispered
+  Scripted 3 whispers to Scripted 2: "[scripted] Let's split up. Fewer of us in one place is safer."
+  Floor to Scripted 2 (round-robin)
+  (Scripted 2 thinks) [scripted] random line, whispered
+  Scripted 2 whispers to Scripted 3: "[scripted] Whoever goes to the Cornucopia next is a fool."
+  Floor to Scripted 3 (round-robin)
+  (Scripted 3 thinks) [scripted] random line, whispered
+  Scripted 3 whispers to Scripted 2: "[scripted] I have nothing worth taking."
+  Floor to Scripted 2 (round-robin)
+  (Scripted 2 thinks) [scripted] random line
+  Scripted 2: "[scripted] I'm heading for the jungle's outer ring. Don't follow me." (heard by Scripted 3)
+
+== Round 13 · orders
+  (Scripted 2 thinks) [scripted] weighted pick: stay + scavenge
+  (Scripted 2, to the audience) [scripted] They believed that.
+  Scripted 2 orders: stay → scavenge
+  (Scripted 3 thinks) [scripted] weighted pick: northeast + rest
+  Scripted 3 orders: northeast → rest
+
+== Round 13 · resolution
+  Scripted 3 moves to the mountains, by the Cornucopia (plains) (slot 0)
+  Scripted 2 scavenges the Cornucopia → medicine (used)
+  Scripted 3 rests → 2♥
+
+== Round 13 · night
+  Scripted 2 camping: 4 day(s) at Cornucopia
+  Scripted 3 camping: 1 day(s) at hex 1,-1
+  Scripted 2 hunger → food 0, 1♥
+  Scripted 3 hunger → food 0, 2♥
+  (Gamemaker) Night 13: no deaths for 3 day(s) [closure 0.0, feast 0.0, nothing 3.0] → no event.
+  Scripted 3: On a closed hex of the mountains at night −1 → 1♥
+  (Gamemaker) Every sector is closed → sudden death: everyone loses 1 heart.
+  Scripted 2: Sudden death −1 → 0♥
+  Scripted 2 dies at the Cornucopia
+  Cause: sudden death
+  Scripted 2's items fall: bow, trap
+  Scripted 3: Sudden death −1 → 0♥
+  Scripted 3 dies at the mountains, by the Cornucopia (plains)
+  Cause: sudden death
+  The Capitol revives Scripted 2 on 1♥ (kills tied at 0, damage tied at 1; chosen at random)
+  The sky: Scripted 3
+  Game over: Scripted 2 wins (tie rule). Tie: everyone left died at the same time. The Capitol chooses Scripted 2 (kills tied at 0, damage tied at 1; chosen at random).
+Episode ended.
